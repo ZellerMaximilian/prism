@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import { iconOf } from "../lib/icons";
 import { openMacroFile } from "./mathMacros";
 import { fillTemplate, listTemplates, templateText } from "../lib/templates";
+import { tx, txErr } from "../lib/i18n";
 
 /** Rank a candidate against what was typed: prefix > word start > anywhere > in folder path. */
 function rank(label: string, dir: string, q: string): number | null {
@@ -91,8 +92,8 @@ export async function wikiLinkSource(cx: CompletionContext): Promise<CompletionR
   if (typed.trim() && !exists && !/[\\/:*?"<>]/.test(typed)) {
     const name = typed.trim();
     options.push({
-      label: `Neue Notiz „${name}“`,
-      detail: "anlegen und verlinken",
+      label: tx`Neue Notiz „${name}“`,
+      detail: tx("anlegen und verlinken"),
       type: "create",
       boost: -99,
       apply: (view, _c, from, to) => {
@@ -100,8 +101,8 @@ export async function wikiLinkSource(cx: CompletionContext): Promise<CompletionR
         void api
           .createNote("", name, `# ${name}\n\n`)
           .then(() => useStore.getState().refreshTree())
-          .then(() => useStore.getState().notify(`„${name}“ angelegt`))
-          .catch((e) => useStore.getState().notify(String(e)));
+          .then(() => useStore.getState().notify(tx`„${name}“ angelegt`))
+          .catch((e) => useStore.getState().notify(txErr(e)));
       },
     });
   }
@@ -118,37 +119,39 @@ interface SlashItem {
   tpl: string | (() => string);
   /** run an action instead of inserting text */
   run?: (view: EditorView) => void;
+  /** insert this template */
+  template?: string;
 }
 
 const SLASH: SlashItem[] = [
-  { label: "Überschrift 1", detail: "#", keys: "h1 heading titel", tpl: "# ${}" },
-  { label: "Überschrift 2", detail: "##", keys: "h2 heading", tpl: "## ${}" },
-  { label: "Überschrift 3", detail: "###", keys: "h3 heading", tpl: "### ${}" },
-  { label: "Aufzählung", detail: "-", keys: "liste bullet list", tpl: "- ${}" },
-  { label: "Nummerierte Liste", detail: "1.", keys: "liste numbered ordered", tpl: "1. ${}" },
-  { label: "Aufgabe", detail: "- [ ]", keys: "todo task checkbox", tpl: "- [ ] ${}" },
-  { label: "Zitat", detail: ">", keys: "quote blockquote", tpl: "> ${}" },
-  { label: "Mathe-Block", detail: "$$ … $$", keys: "math latex formel equation", tpl: "$$\n${}\n$$" },
-  { label: "Inline-Mathe", detail: "$ … $", keys: "math latex formel inline", tpl: "$${}$" },
-  { label: "Code-Block", detail: "```", keys: "code", tpl: "```${sprache}\n${}\n```" },
-  { label: "Python", detail: "▶ ausführbar", keys: "python code rechnen plot graph skript py", tpl: "```python\n${}\n```" },
-  { label: "Python (nur anzeigen)", detail: "nicht ausführbar", keys: "python code static", tpl: "```python static\n${}\n```" },
-  { label: "SQL", detail: "▶ ausführbar", keys: "sql code datenbank abfrage", tpl: "```sql\n${}\n```" },
+  { label: tx("Überschrift 1"), detail: "#", keys: tx("h1 heading titel"), tpl: "# ${}" },
+  { label: tx("Überschrift 2"), detail: "##", keys: "h2 heading", tpl: "## ${}" },
+  { label: tx("Überschrift 3"), detail: "###", keys: "h3 heading", tpl: "### ${}" },
+  { label: tx("Aufzählung"), detail: "-", keys: tx("liste bullet list"), tpl: "- ${}" },
+  { label: tx("Nummerierte Liste"), detail: "1.", keys: tx("liste numbered ordered"), tpl: "1. ${}" },
+  { label: tx("Aufgabe"), detail: "- [ ]", keys: "todo task checkbox", tpl: "- [ ] ${}" },
+  { label: tx("Zitat"), detail: ">", keys: "quote blockquote", tpl: "> ${}" },
+  { label: tx("Mathe-Block"), detail: "$$ … $$", keys: tx("math latex formel equation"), tpl: "$$\n${}\n$$" },
+  { label: tx("Inline-Mathe"), detail: "$ … $", keys: tx("math latex formel inline"), tpl: "$${}$" },
+  { label: tx("Code-Block"), detail: "```", keys: "code", tpl: tx("```${sprache}\n${}\n```") },
+  { label: "Python", detail: tx("▶ ausführbar"), keys: tx("python code rechnen plot graph skript py"), tpl: "```python\n${}\n```" },
+  { label: tx("Python (nur anzeigen)"), detail: tx("nicht ausführbar"), keys: "python code static", tpl: "```python static\n${}\n```" },
+  { label: "SQL", detail: tx("▶ ausführbar"), keys: tx("sql code datenbank abfrage"), tpl: "```sql\n${}\n```" },
   { label: "OCL", detail: "Code", keys: "ocl code uml constraint", tpl: "```ocl\n${}\n```" },
   { label: "HTML", detail: "Code", keys: "html code web", tpl: "```html\n${}\n```" },
   { label: "Java", detail: "Code", keys: "java code", tpl: "```java\n${}\n```" },
-  { label: "draw.io-Diagramm", detail: "Datei wählen", keys: "drawio diagramm uml er modell einbetten", tpl: "", run: (view) => void insertDiagram(view) },
-  { label: "Tabelle", detail: "| |", keys: "table", tpl: "| ${Spalte 1} | Spalte 2 |\n| --- | --- |\n|  |  |" },
-  { label: "Trennlinie", detail: "---", keys: "divider hr line", tpl: "---\n${}" },
-  { label: "Karteikarte", detail: "::", keys: "karte flashcard frage antwort lernen", tpl: "${Frage} :: ${Antwort}" },
-  { label: "Karteikarte (beidseitig)", detail: ";;", keys: "karte flashcard begriff definition lernen", tpl: "${Begriff} ;; ${Definition}" },
-  { label: "Lückentext", detail: "{{ }}", keys: "cloze lücke karte lernen", tpl: "{{${}}}" },
-  { label: "Aufgabe mit Datum", detail: "📅", keys: "todo task termin frist deadline", tpl: () => `- [ ] \${} 📅 ${today()}` },
-  { label: "Verlinkung", detail: "[[ ]]", keys: "link wiki notiz", tpl: "[[${}]]" },
-  { label: "Datum heute", detail: "", keys: "date today datum", tpl: () => today() + "${}" },
+  { label: "draw.io-Diagramm", detail: tx("Datei wählen"), keys: tx("drawio diagramm uml er modell einbetten"), tpl: "", run: (view) => void insertDiagram(view) },
+  { label: tx("Tabelle"), detail: "| |", keys: "table", tpl: tx("| ${Spalte 1} | Spalte 2 |\n| --- | --- |\n|  |  |") },
+  { label: tx("Trennlinie"), detail: "---", keys: "divider hr line", tpl: "---\n${}" },
+  { label: tx("Karteikarte"), detail: "::", keys: tx("karte flashcard frage antwort lernen"), tpl: tx("${Frage} :: ${Antwort}") },
+  { label: tx("Karteikarte (beidseitig)"), detail: ";;", keys: tx("karte flashcard begriff definition lernen"), tpl: tx("${Begriff} ;; ${Definition}") },
+  { label: tx("Lückentext"), detail: "{{ }}", keys: tx("cloze lücke karte lernen"), tpl: "{{${}}}" },
+  { label: tx("Aufgabe mit Datum"), detail: "📅", keys: tx("todo task termin frist deadline"), tpl: () => `- [ ] \${} 📅 ${today()}` },
+  { label: tx("Verlinkung"), detail: "[[ ]]", keys: tx("link wiki notiz"), tpl: "[[${}]]" },
+  { label: tx("Datum heute"), detail: "", keys: tx("date today datum"), tpl: () => today() + "${}" },
   { label: "Matrix", detail: "pmatrix", keys: "math matrix latex", tpl: "$$\n\\begin{pmatrix} ${a} & b \\\\ c & d \\end{pmatrix}\n$$" },
-  { label: "LaTeX-Makros bearbeiten", detail: "\\newcommand", keys: "math makro macro latex befehl", tpl: "", run: () => void openMacroFile() },
-  { label: "Gleichungssystem", detail: "aligned", keys: "math align latex", tpl: "$$\n\\begin{aligned}\n${} &= \\\\\n &=\n\\end{aligned}\n$$" },
+  { label: tx("LaTeX-Makros bearbeiten"), detail: "\\newcommand", keys: tx("math makro macro latex befehl"), tpl: "", run: () => void openMacroFile() },
+  { label: tx("Gleichungssystem"), detail: "aligned", keys: "math align latex", tpl: "$$\n\\begin{aligned}\n${} &= \\\\\n &=\n\\end{aligned}\n$$" },
 ];
 
 /** `/` at line start or after a space → block menu. */
@@ -157,12 +160,12 @@ export function slashSource(cx: CompletionContext): CompletionResult | null {
   if (!m) return null;
   const slash = m.from + m.text.indexOf("/");
   const query = m.text.slice(m.text.indexOf("/") + 1).toLowerCase();
-  const templates: SlashItem[] = (listTemplates().length ? listTemplates() : ["Tagesnotiz", "Vorlesung", "Workout", "Wochenplan"]).map((n) => ({
-    label: `Vorlage: ${n}`,
+  const templates: SlashItem[] = (listTemplates()).map((n) => ({
+    label: tx`Vorlage: ${n}`,
     detail: "",
-    keys: `vorlage template ${n.toLowerCase()}`,
+    keys: tx`vorlage template ${n.toLowerCase()}`,
     tpl: "",
-    run: () => {},
+    template: n,
   }));
   const options: Completion[] = [...SLASH, ...templates].filter(
     (s) => !query || s.label.toLowerCase().includes(query) || s.keys.includes(query),
@@ -172,9 +175,9 @@ export function slashSource(cx: CompletionContext): CompletionResult | null {
     type: "slash",
     boost: -i,
     apply: (view, c, _from, to) => {
-      if (s.label.startsWith("Vorlage: ")) {
+      if (s.template) {
         view.dispatch({ changes: { from: slash, to, insert: "" } });
-        void templateText(s.label.slice(9)).then((t) => {
+        void templateText(s.template).then((t) => {
           const pos = view.state.selection.main.head;
           const text = fillTemplate(t).trimEnd();
           view.dispatch({ changes: { from: pos, insert: text }, selection: { anchor: pos + text.length } });

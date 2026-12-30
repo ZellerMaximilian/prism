@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Unlink } from "lucide-react";
 import { ago, useVault, openAt } from "../views/common";
 import { stripFrontmatter } from "../lib/frontmatter";
-import { parseNote, refreshVaultData } from "../lib/vaultData";
+import { isTemplate, parseNote, refreshVaultData } from "../lib/vaultData";
 import { Info, NotebookPen, PenLine, Type, Link2, ListTree, Quote, StickyNote, Trash2, Highlighter, SquareDashed } from "lucide-react";
 import { useLecture } from "../lib/lecture";
 import { api, Annotation, Backlink, baseName, stem } from "../lib/api";
@@ -10,6 +10,7 @@ import { activeTab, useStore } from "../store";
 import { registry } from "../editor/registry";
 import { colorValue, isIpadAnn, quoteIntoNote, useAnn } from "../pdf/annStore";
 import { areaCanvas, quoteArea } from "../pdf/areaImage";
+import { count, LOCALE, tx } from "../lib/i18n";
 
 export function RightPanel() {
   const tab = useStore((s) => activeTab(s));
@@ -57,8 +58,8 @@ function Outline({ path }: { path: string }) {
   }, [text]);
   const min = Math.min(...heads.map((h) => h.level));
   return (
-    <Section icon={<ListTree size={14} />} title="Gliederung">
-      {!heads.length && <p className="rp-empty">Überschriften erscheinen hier.</p>}
+    <Section icon={<ListTree size={14} />} title={tx("Gliederung")}>
+      {!heads.length && <p className="rp-empty">{tx("Überschriften erscheinen hier.")}</p>}
       {heads.map((h, i) => (
         <button
           key={i}
@@ -84,14 +85,14 @@ function NoteInfo({ path }: { path: string }) {
   }, [text, path]);
   if (!words) return null;
   const rows: [string, string][] = [
-    ["Wörter", words.toLocaleString("de-DE")],
-    ["Lesezeit", `${Math.max(1, Math.round(words / 200))} Min.`],
-    ...(cards ? ([["Karteikarten", String(cards)]] as [string, string][]) : []),
-    ...(open ? ([["Offene Aufgaben", String(open)]] as [string, string][]) : []),
-    ...(mtime ? ([["Geändert", ago(mtime)]] as [string, string][]) : []),
+    [tx("Wörter"), words.toLocaleString(LOCALE)],
+    [tx("Lesezeit"), tx`${Math.max(1, Math.round(words / 200))} Min.`],
+    ...(cards ? ([[tx("Karteikarten"), String(cards)]] as [string, string][]) : []),
+    ...(open ? ([[tx("Offene Aufgaben"), String(open)]] as [string, string][]) : []),
+    ...(mtime ? ([[tx("Geändert"), ago(mtime)]] as [string, string][]) : []),
   ];
   return (
-    <Section icon={<Info size={14} />} title="Infos">
+    <Section icon={<Info size={14} />} title={tx("Infos")}>
       <dl className="note-info">
         {rows.map(([k, v]) => (
           <div key={k}>
@@ -124,7 +125,7 @@ function Backlinks({ path }: { path: string }) {
   }, [links]);
   return (
     <Section icon={<Link2 size={14} />} title="Backlinks" count={grouped.length}>
-      {!grouped.length && <p className="rp-empty">Noch keine Notiz verlinkt hierher.</p>}
+      {!grouped.length && <p className="rp-empty">{tx("Noch keine Notiz verlinkt hierher.")}</p>}
       {grouped.map(([p, items]) => (
         <button key={p} className="backlink" onClick={(e) => useStore.getState().openFile(p, e.metaKey ? { pane: "other" } : {})}>
           <div className="backlink-title">{stem(p)}</div>
@@ -173,7 +174,7 @@ function PageNotes({ pdf }: { pdf: string }) {
   const list = byPage.get(page) ?? [];
   if (!list.length) return null;
   return (
-    <Section icon={<NotebookPen size={14} />} title={`Notizen zu S. ${page}`} count={list.length}>
+    <Section icon={<NotebookPen size={14} />} title={tx`Notizen zu S. ${page}`} count={list.length}>
       {list.slice(0, 12).map((n) => (
         <button key={`${n.path}:${n.line}`} className="backlink" onClick={() => openAt(n.path, n.line, { pane: "other" })}>
           <div className="backlink-title">{stem(n.path)}</div>
@@ -203,7 +204,7 @@ function Mentions({ path }: { path: string }) {
     const re = new RegExp(`(?<![\\p{L}\\d])${esc}(?![\\p{L}\\d])`, "giu");
     const out: Mention[] = [];
     for (const n of notes) {
-      if (n.path === path || n.path.startsWith("Vorlagen/")) continue;
+      if (n.path === path || isTemplate(n.path)) continue;
       const lines = n.body.split("\n");
       let fence = false;
       lines.forEach((l, i) => {
@@ -235,10 +236,10 @@ function Mentions({ path }: { path: string }) {
     void refreshVaultData();
   };
   return (
-    <Section icon={<Unlink size={14} />} title="Unverlinkte Erwähnungen" count={found.length}>
+    <Section icon={<Unlink size={14} />} title={tx("Unverlinkte Erwähnungen")} count={found.length}>
       {!open ? (
         <button className="rp-more" onClick={() => setOpen(true)}>
-          {found.length} Stelle{found.length === 1 ? "" : "n"} nennen „{title}“ ohne Link – anzeigen
+          {count(found.length, "Stelle", "Stellen")} {tx("nennen „")}{title}{tx("“ ohne Link – anzeigen")}
         </button>
       ) : (
         found.slice(0, 30).map((m) => (
@@ -251,8 +252,8 @@ function Mentions({ path }: { path: string }) {
                 {m.text.slice(m.index + m.match.length, m.index + m.match.length + 60)}
               </div>
             </button>
-            <button className="mention-link" onClick={() => void link(m)} title="An dieser Stelle verlinken">
-              Verlinken
+            <button className="mention-link" onClick={() => void link(m)} title={tx("An dieser Stelle verlinken")}>
+              {tx("Verlinken")}
             </button>
           </div>
         ))
@@ -269,8 +270,8 @@ function Annotations({ pdf }: { pdf: string }) {
   const selected = useAnn((s) => s.selected[pdf] ?? null);
   const editing = useAnn((s) => s.editing);
   return (
-    <Section icon={<Highlighter size={14} />} title="Annotationen" count={anns.length}>
-      {!anns.length && <p className="rp-empty">Markiere Text im PDF, um Annotationen anzulegen.</p>}
+    <Section icon={<Highlighter size={14} />} title={tx("Annotationen")} count={anns.length}>
+      {!anns.length && <p className="rp-empty">{tx("Markiere Text im PDF, um Annotationen anzulegen.")}</p>}
       {anns.map((a) => (
         <AnnItem key={a.id} a={a} on={a.id === selected} focusComment={a.id === editing} />
       ))}
@@ -304,7 +305,7 @@ export function AreaThumb({ a }: { a: Annotation }) {
   }, [a.id, rects, version]);
   return (
     <div ref={box} className="ann-thumb">
-      {src ? <img src={src} alt="Ausschnitt" draggable={false} /> : <span>Bildausschnitt</span>}
+      {src ? <img src={src} alt={tx("Ausschnitt")} draggable={false} /> : <span>{tx("Bildausschnitt")}</span>}
     </div>
   );
 }
@@ -346,11 +347,11 @@ function AnnItem({ a, on, focusComment }: { a: Annotation; on: boolean; focusCom
     >
       <div className="ann-item-head">
         <Icon size={12} />
-        <span>S. {a.page}{ipad && " · iPad"}</span>
+        <span>{tx("S.")} {a.page}{ipad && " · iPad"}</span>
         <div className="ml-auto flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 ann-item-actions">
           <button
             className="icon-btn sm"
-            title="In Notiz zitieren"
+            title={tx("In Notiz zitieren")}
             onClick={(e) => {
               e.stopPropagation();
               if (a.kind === "area") void quoteArea(a);
@@ -362,7 +363,7 @@ function AnnItem({ a, on, focusComment }: { a: Annotation; on: boolean; focusCom
           {ink && (
             <button
               className="icon-btn sm"
-              title="Erkannte Handschrift als Text zitieren"
+              title={tx("Erkannte Handschrift als Text zitieren")}
               onClick={(e) => {
                 e.stopPropagation();
                 quoteIntoNote({ ...a, text: ink.replace(/\n/g, " ") });
@@ -374,7 +375,7 @@ function AnnItem({ a, on, focusComment }: { a: Annotation; on: boolean; focusCom
           {!ipad && (
             <button
               className="icon-btn sm"
-              title="Löschen"
+              title={tx("Löschen")}
               onClick={(e) => {
                 e.stopPropagation();
                 void useAnn.getState().remove(a.pdf, a.id);
@@ -387,11 +388,11 @@ function AnnItem({ a, on, focusComment }: { a: Annotation; on: boolean; focusCom
       </div>
       {a.text && <div className="ann-item-text">{a.text}</div>}
       {a.kind === "area" && !a.text && <AreaThumb a={a} />}
-      {ink && <div className="ann-ink" title="Erkannte Handschrift">{ink}</div>}
+      {ink && <div className="ann-ink" title={tx("Erkannte Handschrift")}>{ink}</div>}
       <textarea
         ref={ref}
         className="ann-comment"
-        placeholder="Kommentar …"
+        placeholder={tx("Kommentar …")}
         value={comment}
         rows={1}
         onClick={(e) => e.stopPropagation()}

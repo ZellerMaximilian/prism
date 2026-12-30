@@ -4,6 +4,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { CircleHelp, FolderOpen, Moon, Settings, Sun, Monitor } from "lucide-react";
 import { api } from "./lib/api";
 import { activeTab, useStore } from "./store";
+import { LangSwitch } from "./components/LangSwitch";
 import { Sidebar, newNote, openDaily } from "./components/Sidebar";
 import { PaneView } from "./components/PaneView";
 import { RightPanel } from "./components/RightPanel";
@@ -19,6 +20,7 @@ import { watchIpad } from "./lib/ipad";
 import { startAutoBackup } from "./lib/backup";
 import { prefs } from "./lib/prefs";
 import { startReminders } from "./lib/reminderService";
+import { tx, txErr } from "./lib/i18n";
 
 function useTheme() {
   const theme = useStore((s) => s.theme);
@@ -44,7 +46,7 @@ export default function App() {
     api
       .getVault()
       .then((v) => (v ? useStore.getState().setVault(v).then(() => (prefs().start === "heute" ? openDaily() : prefs().start === "start" ? useStore.getState().openFile("prism:start") : undefined)) : undefined))
-      .catch((e) => useStore.getState().notify(String(e)))
+      .catch((e) => useStore.getState().notify(txErr(e)))
       .finally(() => setBooting(false));
   }, []);
 
@@ -61,10 +63,9 @@ function NotInTauri() {
     <div className="welcome">
       <div className="welcome-card">
         <PrismMark size={84} />
-        <h1>Prism läuft als Mac-App</h1>
+        <h1>{tx("Prism läuft als Mac-App")}</h1>
         <p>
-          Diese Seite ist nur der Entwicklungsserver. Notizen, PDFs und Dateien funktionieren nur im <b>Prism-Fenster</b>, das
-          sich mit <code>npm run tauri dev</code> öffnet (eigenes Symbol im Dock).
+          {tx("Diese Seite ist nur der Entwicklungsserver. Notizen, PDFs und Dateien funktionieren nur im")} <b>{tx("Prism-Fenster")}</b>{tx(", das sich mit")} <code>npm run tauri dev</code> {tx("öffnet (eigenes Symbol im Dock).")}
         </p>
       </div>
     </div>
@@ -82,30 +83,30 @@ function Welcome() {
       const v = await api.openVault(path);
       await useStore.getState().setVault(v);
     } catch (e) {
-      setErr(String(e));
+      setErr(txErr(e));
     }
   };
   return (
     <div className="welcome" data-tauri-drag-region>
       <div className="welcome-card">
         <PrismMark size={84} />
-        <h1>Willkommen bei Prism</h1>
+        <h1>{tx("Willkommen bei Prism")}</h1>
         <p>
-          Prism speichert alles in einem <b>Vault</b>: einem normalen Ordner mit Markdown-Dateien und PDFs. Du kannst ihn auch in iCloud
-          Drive anlegen, um ihn auf allen Geräten zu haben.
+          {tx("Prism speichert alles in einem")} <b>{tx("Vault")}</b>{tx(": einem normalen Ordner mit Markdown-Dateien und PDFs. Er gehört dir und lässt sich mit jedem Editor öffnen.")}
         </p>
         <button className="btn-primary" onClick={() => use(def)}>
-          Vault anlegen unter <code>{def.replace(/^\/Users\/[^/]+/, "~")}</code>
+          {tx("Vault anlegen unter")} <code>{def.replace(/^\/Users\/[^/]+/, "~")}</code>
         </button>
         <button
           className="btn-secondary"
           onClick={async () => {
-            const p = await open({ directory: true, title: "Vault-Ordner wählen" });
+            const p = await open({ directory: true, title: tx("Vault-Ordner wählen") });
             if (typeof p === "string") void use(p);
           }}
         >
-          <FolderOpen size={15} /> Anderen Ordner wählen …
+          <FolderOpen size={15} /> {tx("Anderen Ordner wählen …")}
         </button>
+        <LangSwitch />
         {err && <p className="text-sm text-red-500">{err}</p>}
       </div>
     </div>
@@ -186,7 +187,7 @@ function Workspace() {
       await useStore.getState().refreshTree();
       const first = added.find((p) => /\.(pdf|md|drawio|dio)$/i.test(p));
       if (first) useStore.getState().openFile(first);
-      useStore.getState().notify(`${added.length} Datei(en) importiert`);
+      useStore.getState().notify(tx`${added.length} Datei(en) importiert`);
     });
     return () => {
       void un.then((f) => f());
@@ -272,16 +273,16 @@ function ThemeSwitch() {
   if (!sidebarOpen) return null;
   const next = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
   const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
-  const label = { system: "System", light: "Hell", dark: "Dunkel" }[theme];
+  const label = { system: "System", light: tx("Hell"), dark: tx("Dunkel") }[theme];
   return (
     <div className="side-foot">
-      <button title="Einstellungen (⌘,)" onClick={() => useStore.getState().openFile("prism:einstellungen")}>
-        <Settings size={14} /> Einstellungen
+      <button title={tx("Einstellungen (⌘,)")} onClick={() => useStore.getState().openFile("prism:einstellungen")}>
+        <Settings size={14} /> {tx("Einstellungen")}
       </button>
-      <button title="Hilfe & Tipps (⌘.)" aria-label="Hilfe" onClick={() => useStore.getState().openFile("prism:hilfe")}>
+      <button title={tx("Hilfe & Tipps (⌘.)")} aria-label={tx("Hilfe")} onClick={() => useStore.getState().openFile("prism:hilfe")}>
         <CircleHelp size={14} />
       </button>
-      <button title={`Design: ${label}`} aria-label={`Design: ${label}`} onClick={() => useStore.getState().setTheme(next)}>
+      <button title={tx`Design: ${label}`} aria-label={tx`Design: ${label}`} onClick={() => useStore.getState().setTheme(next)}>
         <Icon size={14} />
       </button>
     </div>

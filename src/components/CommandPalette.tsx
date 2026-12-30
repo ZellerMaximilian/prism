@@ -6,6 +6,7 @@ import { subjectOf } from "../lib/subjects";
 import { deletePath } from "../lib/fileActions";
 import { useVaultData } from "../lib/vaultData";
 import { useStore } from "../store";
+import { tx } from "../lib/i18n";
 
 interface Item {
   key: string;
@@ -23,35 +24,34 @@ interface Item {
 function commands(): { title: string; sub: string; keys: string; run: () => void }[] {
   const s = useStore.getState();
   const view = (p: string) => () => s.openFile(p);
-  const templates = listTemplates();
-  const names = templates.length ? templates : ["Tagesnotiz", "Vorlesung", "Workout", "Wochenplan"];
+  const names = listTemplates();
   return [
-    { title: "Fächer", sub: "Klausur, Karten, Aufgaben und PDFs pro Fach", keys: "fach fächer uni übersicht", run: view("prism:fach/") },
-    ...[...new Set(s.files.map((f) => subjectOf(f.path)).filter((x): x is string => !!x))].map((f) => ({ title: `Fach: ${baseName(f)}`, sub: f, keys: `fach ${f.toLowerCase()}`, run: view(`prism:fach/${f}`) })),
-    { title: "Lernen", sub: "Karteikarten-Übersicht", keys: "lernen karteikarten flashcards anki", run: view("prism:lernen") },
-    { title: "Alle fälligen Karten lernen", sub: "Abfrage starten", keys: "lernen abfrage review", run: view("prism:abfrage/") },
-    { title: "Aufgaben", sub: "Alle Aufgaben aus allen Notizen", keys: "aufgaben todo tasks", run: view("prism:aufgaben") },
-    { title: "Training", sub: "Workout-Verlauf", keys: "training workout gym fitness", run: view("prism:training") },
-    { title: "Graph", sub: "Verlinkungen als Netz", keys: "graph netz karte", run: view("prism:graph") },
-    { title: "Karteikarten durchsuchen", sub: "Alle Karten nach Fach, mit Verlauf", keys: "karten browser fach verlauf karteikarten", run: view("prism:karten") },
-    { title: "Klausuren", sub: "Prüfungstermine und Lernplan", keys: "klausur prüfung exam termin", run: view("prism:lernen") },
-    { title: "Startseite", sub: "Heute Fälliges und zuletzt Geöffnetes", keys: "start home startseite übersicht", run: view("prism:start") },
-    { title: "Hilfe & Tipps", sub: "Funktionen und Tastenkürzel", keys: "hilfe tipps help tastenkürzel shortcuts anleitung", run: view("prism:hilfe") },
-    { title: "Einstellungen", sub: "Design, Schrift, Lernen, Dateien …", keys: "einstellungen settings optionen design schrift farbe python", run: view("prism:einstellungen") },
-    { title: "Backup", sub: "Sichern und wiederherstellen", keys: "backup sicherung sichern wiederherstellen", run: view("prism:backup") },
+    { title: tx("Fächer"), sub: tx("Klausur, Karten, Aufgaben und PDFs pro Fach"), keys: tx("fach fächer uni übersicht"), run: view("prism:fach/") },
+    ...[...new Set(s.files.map((f) => subjectOf(f.path)).filter((x): x is string => !!x))].map((f) => ({ title: tx`Fach: ${baseName(f)}`, sub: f, keys: tx`fach ${f.toLowerCase()}`, run: view(`prism:fach/${f}`) })),
+    { title: tx("Lernen"), sub: tx("Karteikarten-Übersicht"), keys: tx("lernen karteikarten flashcards anki"), run: view("prism:lernen") },
+    { title: tx("Alle fälligen Karten lernen"), sub: tx("Abfrage starten"), keys: tx("lernen abfrage review"), run: view("prism:abfrage/") },
+    { title: tx("Aufgaben"), sub: tx("Alle Aufgaben aus allen Notizen"), keys: tx("aufgaben todo tasks"), run: view("prism:aufgaben") },
+    { title: "Training", sub: tx("Workout-Verlauf"), keys: "training workout gym fitness", run: view("prism:training") },
+    { title: "Graph", sub: tx("Verlinkungen als Netz"), keys: tx("graph netz karte"), run: view("prism:graph") },
+    { title: tx("Karteikarten durchsuchen"), sub: tx("Alle Karten nach Fach, mit Verlauf"), keys: tx("karten browser fach verlauf karteikarten"), run: view("prism:karten") },
+    { title: tx("Klausuren"), sub: tx("Prüfungstermine und Lernplan"), keys: tx("klausur prüfung exam termin"), run: view("prism:lernen") },
+    { title: tx("Startseite"), sub: tx("Heute Fälliges und zuletzt Geöffnetes"), keys: tx("start home startseite übersicht"), run: view("prism:start") },
+    { title: tx("Hilfe & Tipps"), sub: tx("Funktionen und Tastenkürzel"), keys: tx("hilfe tipps help tastenkürzel shortcuts anleitung"), run: view("prism:hilfe") },
+    { title: tx("Einstellungen"), sub: tx("Design, Schrift, Lernen, Dateien …"), keys: tx("einstellungen settings optionen design schrift farbe python"), run: view("prism:einstellungen") },
+    { title: "Backup", sub: tx("Sichern und wiederherstellen"), keys: tx("backup sicherung sichern wiederherstellen"), run: view("prism:backup") },
     ...(() => {
       const p = s.panes[s.focusedPane];
       const t = p?.tabs.find((x) => x.id === p.active);
       if (!t || t.kind === "view") return [];
       return [
         ...(t.kind === "note"
-          ? [{ title: "Frühere Versionen", sub: t.path, keys: "versionen verlauf history wiederherstellen", run: view(`prism:versionen/${t.path}`) }]
+          ? [{ title: tx("Frühere Versionen"), sub: t.path, keys: tx("versionen verlauf history wiederherstellen"), run: view(`prism:versionen/${t.path}`) }]
           : []),
-        { title: "Aktuelle Datei löschen", sub: t.path, keys: "löschen delete papierkorb entfernen notiz", run: () => void deletePath(t.path) },
+        { title: tx("Aktuelle Datei löschen"), sub: t.path, keys: tx("löschen delete papierkorb entfernen notiz"), run: () => void deletePath(t.path) },
       ];
     })(),
-    ...names.map((n) => ({ title: `Neue Notiz: ${n}`, sub: "aus Vorlage", keys: `vorlage template neu ${n}`, run: () => void newFromTemplate(n) })),
-    ...names.map((n) => ({ title: `Vorlage einfügen: ${n}`, sub: "in die aktuelle Notiz", keys: `vorlage template einfügen ${n}`, run: () => void insertTemplate(n) })),
+    ...names.map((n) => ({ title: tx`Neue Notiz: ${n}`, sub: tx("aus Vorlage"), keys: tx`vorlage template neu ${n}`, run: () => void newFromTemplate(n) })),
+    ...names.map((n) => ({ title: tx`Vorlage einfügen: ${n}`, sub: tx("in die aktuelle Notiz"), keys: tx`vorlage template einfügen ${n}`, run: () => void insertTemplate(n) })),
   ];
 }
 
@@ -138,7 +138,7 @@ export function CommandPalette() {
       .map((h) => ({
         key: `h${h.path}#${h.ann ?? h.page ?? ""}`,
         path: h.path,
-        title: h.page ? `${h.title.replace(/\.pdf$/i, "")} · S. ${h.page}${h.ann ? " · Handschrift" : ""}` : h.title,
+        title: h.page ? tx`${h.title.replace(/\.pdf$/i, "")} · S. ${h.page}${h.ann ? tx(" · Handschrift") : ""}` : h.title,
         sub: dirName(h.path),
         kind: (h.page ? "pdftext" : "text") as Item["kind"],
         snippet: h.snippet,
@@ -177,7 +177,7 @@ export function CommandPalette() {
 
   return (
     <div className="palette-backdrop" onMouseDown={close}>
-      <div className="palette" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="Schnellsuche">
+      <div className="palette" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label={tx("Schnellsuche")}>
         <div className="palette-input">
           <Search size={16} className="text-[var(--fg-muted)]" />
           <input
@@ -185,7 +185,7 @@ export function CommandPalette() {
             autoCorrect="off"
             spellCheck={false}
             value={q}
-            placeholder="Notiz oder PDF suchen, Volltext durchsuchen …"
+            placeholder={tx("Notiz oder PDF suchen, Volltext durchsuchen …")}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") close();
@@ -209,7 +209,7 @@ export function CommandPalette() {
             const Icon = it.kind === "cmd" ? Zap : it.kind === "pdf" || it.kind === "pdftext" ? BookOpen : it.kind === "image" ? ImageIcon : it.kind === "diagram" ? Workflow : it.kind === "text" ? TextSearch : FileText;
             return (
               <div key={it.key}>
-                {i === firstText && <div className="palette-group">Volltext</div>}
+                {i === firstText && <div className="palette-group">{tx("Volltext")}</div>}
                 <button
                   data-i={i}
                   className={`palette-item ${i === sel ? "on" : ""}`}
@@ -236,20 +236,20 @@ export function CommandPalette() {
             <button className="palette-item on" onClick={() => void choose(undefined)}>
               <FileText size={15} className="shrink-0 text-[var(--accent)]" />
               <span>
-                Neue Notiz „<b>{q.trim()}</b>“ anlegen
+                {tx("Neue Notiz „")}<b>{q.trim()}</b>{tx("“ anlegen")}
               </span>
             </button>
           )}
         </div>
         <div className="palette-foot">
           <span>
-            <kbd>↵</kbd> öffnen
+            <kbd>↵</kbd> {tx("öffnen")}
           </span>
           <span>
-            <kbd>⌘↵</kbd> daneben öffnen
+            <kbd>⌘↵</kbd> {tx("daneben öffnen")}
           </span>
           <span>
-            <kbd>esc</kbd> schließen
+            <kbd>esc</kbd> {tx("schließen")}
           </span>
         </div>
       </div>

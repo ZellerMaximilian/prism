@@ -9,6 +9,7 @@ import { openAt } from "../common";
 import { Stat } from "../Learn";
 import { IntervalBars, IntervalHistory } from "./Intervals";
 import { SportIcon } from "./SportIcon";
+import { count, LOCALE, tx } from "../../lib/i18n";
 
 type Metric = "km" | "pace" | "min";
 
@@ -21,9 +22,9 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
       <div className="hint-box">
         <SportIcon id="schwimmen" size={18} />
         <div>
-          Noch keine Ausdauer-Einheit. Trag Schwimmen mit <b>Bahnen</b> ein, Laufen und Radfahren mit <b>Strecke und Zeit</b>, alles andere einfach mit der Dauer.
+          {tx("Noch keine Ausdauer-Einheit. Trag Schwimmen mit")} <b>{tx("Bahnen")}</b> {tx("ein, Laufen und Radfahren mit")} <b>{tx("Strecke und Zeit")}</b>{tx(", alles andere einfach mit der Dauer.")}
           <button className="btn sm mt-3" onClick={onNew}>
-            <Plus size={13} /> Einheit eintragen
+            <Plus size={13} /> {tx("Einheit eintragen")}
           </button>
         </div>
       </div>
@@ -31,7 +32,7 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
 
   const { sport, points } = cur;
   const value = (p: SportPoint, m: Metric) => (m === "km" ? p.a.km : m === "min" ? p.a.min : pace(p.a));
-  const metrics = ([["km", "Strecke"], ["pace", "Tempo"], ["min", "Dauer"]] as [Metric, string][]).filter(([m]) => points.some((p) => value(p, m) !== null) && (m !== "pace" || Number.isFinite(sport.from)));
+  const metrics = ([["km", tx("Strecke")], ["pace", tx("Tempo")], ["min", tx("Dauer")]] as [Metric, string][]).filter(([m]) => points.some((p) => value(p, m) !== null) && (m !== "pace" || Number.isFinite(sport.from)));
   const m = metrics.some(([k]) => k === metric) ? metric : metrics[0][0];
   const format = (v: number) => (m === "km" ? fmtDist(v, sport) : m === "min" ? fmtClock(v) : fmtPace(v, sport));
   // Less time per distance is better, so it goes up.
@@ -58,7 +59,7 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
       <div className="ex-chart">
         <div className="flex flex-wrap items-baseline gap-3">
           <h3 className="text-lg font-semibold">{sport.name}</h3>
-          <span className="text-sm text-[var(--fg-muted)]">{points.length === 1 ? "1 Einheit" : `${points.length} Einheiten`}</span>
+          <span className="text-sm text-[var(--fg-muted)]">{count(points.length, "Einheit", "Einheiten")}</span>
           {metrics.length > 1 && (
             <div className="seg sm ml-auto">
               {metrics.map(([k, l]) => (
@@ -70,14 +71,14 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
           )}
         </div>
         <div className="stat-row cardio-stats">
-          {has((p) => p.a.km) && <Stat label="Strecke 30 Tage" value={fmtDist(sum(recent, (p) => p.a.km), sport)} hint={`Insgesamt ${fmtDist(sum(points, (p) => p.a.km), sport)}`} />}
-          {has((p) => p.a.min) && <Stat label="Zeit 30 Tage" value={fmtTime(sum(recent, (p) => p.a.min))} hint={`Insgesamt ${fmtTime(sum(points, (p) => p.a.min))}`} />}
+          {has((p) => p.a.km) && <Stat label={tx("Strecke 30 Tage")} value={fmtDist(sum(recent, (p) => p.a.km), sport)} hint={tx`Insgesamt ${fmtDist(sum(points, (p) => p.a.km), sport)}`} />}
+          {has((p) => p.a.min) && <Stat label={tx("Zeit 30 Tage")} value={fmtTime(sum(recent, (p) => p.a.min))} hint={tx`Insgesamt ${fmtTime(sum(points, (p) => p.a.min))}`} />}
           {cur.longest ? (
-            <Stat label="Weiteste Strecke" value={fmtDist(cur.longest.a.km!, sport)} hint={fmtDate(cur.longest.date)} />
+            <Stat label={tx("Weiteste Strecke")} value={fmtDist(cur.longest.a.km!, sport)} hint={fmtDate(cur.longest.date)} />
           ) : (
-            cur.longestTime && <Stat label="Längste Einheit" value={fmtTime(cur.longestTime.a.min!)} hint={fmtDate(cur.longestTime.date)} />
+            cur.longestTime && <Stat label={tx("Längste Einheit")} value={fmtTime(cur.longestTime.a.min!)} hint={fmtDate(cur.longestTime.date)} />
           )}
-          {cur.fastest && <Stat label={`Bestes Tempo ab ${fmtDist(sport.from, sport)}`} value={fmtPace(pace(cur.fastest.a)!, sport)} hint={`${describe(cur.fastest.a)}, ${fmtDate(cur.fastest.date)}`} />}
+          {cur.fastest && <Stat label={tx`Bestes Tempo ab ${fmtDist(sport.from, sport)}`} value={fmtPace(pace(cur.fastest.a)!, sport)} hint={`${describe(cur.fastest.a)}, ${fmtDate(cur.fastest.date)}`} />}
         </div>
         <LineChart
           points={points.flatMap((p) => {
@@ -85,7 +86,7 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
             return v === null ? [] : [{ date: p.date, v, p }];
           })}
           format={format}
-          tick={m === "km" && !sport.laps ? (v) => v.toLocaleString("de-DE") : undefined}
+          tick={m === "km" && !sport.laps ? (v) => v.toLocaleString(LOCALE) : undefined}
           zero={m !== "pace"}
           steps={m === "min" || lessIsMore ? CLOCK_STEPS : undefined}
           daily={m !== "pace" ? "sum" : lessIsMore ? "min" : "max"}
@@ -96,13 +97,13 @@ export function Endurance({ logs, selected, onSelect, onSession, onNew }: { logs
         <table className="wo-table">
           <thead>
             <tr>
-              <th>Datum</th>
-              {has((p) => p.a.laps) && <th>Bahnen</th>}
-              {has((p) => p.a.km) && <th>Strecke</th>}
-              {has((p) => p.a.min) && <th>Dauer</th>}
-              {has((p) => pace(p.a)) && Number.isFinite(sport.from) && <th>Tempo</th>}
-              {has((p) => p.a.climb) && <th>Höhenmeter</th>}
-              {has((p) => p.a.pulse) && <th>Puls</th>}
+              <th>{tx("Datum")}</th>
+              {has((p) => p.a.laps) && <th>{tx("Bahnen")}</th>}
+              {has((p) => p.a.km) && <th>{tx("Strecke")}</th>}
+              {has((p) => p.a.min) && <th>{tx("Dauer")}</th>}
+              {has((p) => pace(p.a)) && Number.isFinite(sport.from) && <th>{tx("Tempo")}</th>}
+              {has((p) => p.a.climb) && <th>{tx("Höhenmeter")}</th>}
+              {has((p) => p.a.pulse) && <th>{tx("Puls")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -138,10 +139,10 @@ export function CardioDetail({ session: s, sessions, onEdit, onSport }: { sessio
     <div className="ex-chart session-detail">
       <div className="flex flex-wrap items-baseline gap-3">
         <h3 className="text-lg font-semibold">{fmtDate(s.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3>
-        {s.feel != null && <span className="text-sm text-[var(--fg-muted)]">Gefühl {s.feel}/10</span>}
+        {s.feel != null && <span className="text-sm text-[var(--fg-muted)]">{tx("Gefühl")} {s.feel}/10</span>}
         <div className="ml-auto flex gap-1.5">
           <button className="btn sm" onClick={() => onEdit(s)}>
-            <Pencil size={13} /> Bearbeiten
+            <Pencil size={13} /> {tx("Bearbeiten")}
           </button>
           <button className="btn-ghost sm" onClick={() => openAt(s.path, s.start)} title={s.path}>
             <FileText size={13} /> {stem(s.path)}
@@ -158,19 +159,19 @@ export function CardioDetail({ session: s, sessions, onEdit, onSport }: { sessio
               <SportIcon id={a.sport.id} /> {a.name}
             </button>
             <div className="stat-row cardio-stats">
-              {a.laps && <Stat label={a.pool ? `Bahnen à ${a.pool} m` : "Bahnen"} value={a.laps} />}
-              {a.km && <Stat label="Strecke" value={fmtDist(a.km, a.sport)} />}
-              {a.min && <Stat label="Dauer" value={fmtClock(a.min)} />}
-              {now !== null && Number.isFinite(a.sport.from) && <Stat label="Tempo" value={fmtPace(now, a.sport)} />}
-              {a.climb && <Stat label="Höhenmeter" value={a.climb} />}
-              {a.pulse && <Stat label="Puls" value={a.pulse} />}
+              {a.laps && <Stat label={a.pool ? tx`Bahnen à ${a.pool} m` : tx("Bahnen")} value={a.laps} />}
+              {a.km && <Stat label={tx("Strecke")} value={fmtDist(a.km, a.sport)} />}
+              {a.min && <Stat label={tx("Dauer")} value={fmtClock(a.min)} />}
+              {now !== null && Number.isFinite(a.sport.from) && <Stat label={tx("Tempo")} value={fmtPace(now, a.sport)} />}
+              {a.climb && <Stat label={tx("Höhenmeter")} value={a.climb} />}
+              {a.pulse && <Stat label={tx("Puls")} value={a.pulse} />}
             </div>
             {!!a.intervals.length && <IntervalBars list={a.intervals} />}
             {prev && (
               <p className="wo-note">
-                Letztes Mal: {describe(prev)}
+                {tx("Letztes Mal:")} {describe(prev)}
                 {now !== null && then && Number.isFinite(a.sport.from) && Math.abs(now - then) > 0.005 ? (
-                  <span className={faster(a.sport, now, then) ? "up" : "down"}> · {faster(a.sport, now, then) ? "diesmal schneller" : "diesmal langsamer"}</span>
+                  <span className={faster(a.sport, now, then) ? "up" : "down"}> · {faster(a.sport, now, then) ? tx("diesmal schneller") : tx("diesmal langsamer")}</span>
                 ) : null}
               </p>
             )}

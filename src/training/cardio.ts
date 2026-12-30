@@ -1,5 +1,6 @@
 import { Interval, intervalKm, parseIntervals } from "./intervals";
 import { col, NOTE_COL, NoteTable, num, tableId } from "./tables";
+import { lang, LOCALE, tx } from "../lib/i18n";
 
 /** Endurance training: tables with a "Sport" column and a distance, a duration or laps. */
 
@@ -17,12 +18,12 @@ export interface Sport {
 }
 
 export const SPORTS: Sport[] = [
-  { id: "schwimmen", name: "Schwimmen", match: /schwimm|swim|kraul/, pace: "100m", laps: true, from: 0.4 },
-  { id: "laufen", name: "Laufen", match: /lauf|jogg|\brun/, pace: "km", climb: true, from: 3 },
-  { id: "radfahren", name: "Radfahren", match: /\brad|rennrad|fahrrad|bike|cycl|spinning|ergometer/, pace: "kmh", climb: true, from: 10 },
-  { id: "rudern", name: "Rudern", match: /ruder|\brow/, pace: "500m", from: 1 },
-  { id: "wandern", name: "Wandern", match: /wander|\bhik/, pace: "km", climb: true, from: 5 },
-  { id: "gehen", name: "Gehen", match: /^geh|spazier|walk/, pace: "km", from: 2 },
+  { id: "schwimmen", name: tx("Schwimmen"), match: /schwimm|swim|kraul/, pace: "100m", laps: true, from: 0.4 },
+  { id: "laufen", name: tx("Laufen"), match: /lauf|jogg|\brun/, pace: "km", climb: true, from: 3 },
+  { id: "radfahren", name: tx("Radfahren"), match: /\brad|rennrad|fahrrad|bike|cycl|spinning|ergometer/, pace: "kmh", climb: true, from: 10 },
+  { id: "rudern", name: tx("Rudern"), match: /ruder|\brow/, pace: "500m", from: 1 },
+  { id: "wandern", name: tx("Wandern"), match: /wander|\bhik/, pace: "km", climb: true, from: 5 },
+  { id: "gehen", name: tx("Gehen"), match: /^geh|spazier|walk/, pace: "km", from: 2 },
 ];
 const OTHER = (name: string): Sport => ({ id: name.toLowerCase(), name: name.replace(/^\p{L}/u, (c) => c.toUpperCase()), match: /$^/, pace: "kmh", from: Infinity });
 /** "Joggen" → Laufen; unknown names become a sport of their own (Yoga, Fußball …). */
@@ -74,7 +75,9 @@ export function parseDuration(s: string | undefined): number | null {
 
 /** "5,2 km", "1500 m"; a bare number is km, for swimming (and from 100 on) metres */
 export function parseDistance(s: string | undefined, sport: Sport, metres = false): number | null {
-  const n = num((s ?? "").replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2"));
+  // "1.500 m" is grouped in German, "1,500 m" in English; in km a comma is always a decimal.
+  const grouped = /[.,]\d{3}\s*m\b/i.test(s ?? "") ? /(\d)[.,](\d{3})(?!\d)/g : lang === "de" ? /(\d)\.(\d{3})(?!\d)/g : /(\d),(\d{3})(?!\d)/g;
+  const n = num((s ?? "").replace(grouped, "$1$2"));
   if (n === null || n <= 0) return null;
   const t = s!.toLowerCase();
   if (/km/.test(t)) return n;
@@ -86,14 +89,14 @@ export function parseCardio(tables: NoteTable[]): CardioSession[] {
   const out: CardioSession[] = [];
   for (const t of tables) {
     const c = {
-      sport: col(t.head, /^(sport|sportart|aktivität|ausdauer|cardio)\b/),
+      sport: col(t.head, /^(sport|sportart|aktivität|activity|ausdauer|endurance|cardio)\b/),
       dist: col(t.head, /strecke|distanz|distance|^km\b|^m\b|meter$(?<!höhenmeter)/),
-      time: col(t.head, /dauer|zeit|time/),
+      time: col(t.head, /dauer|zeit|time|duration/),
       laps: col(t.head, /bahn|längen|laps/),
       pool: col(t.head, /becken|pool/),
-      climb: col(t.head, /höhen|^hm\b|anstieg/),
-      pulse: col(t.head, /puls|^hf\b|bpm|herz/),
-      intervals: col(t.head, /intervall|serie/),
+      climb: col(t.head, /höhen|^hm\b|anstieg|elevation|climb|ascent/),
+      pulse: col(t.head, /puls|^h[fr]\b|bpm|herz|heart/),
+      intervals: col(t.head, /interval|serie/),
       note: col(t.head, NOTE_COL),
     };
     if (c.sport < 0 || (c.dist < 0 && c.time < 0 && c.laps < 0 && c.intervals < 0)) continue;
@@ -128,7 +131,7 @@ export function pace(a: Pick<Activity, "sport" | "km" | "min">): number | null {
 /** Is pace `a` better than `b`? */
 export const faster = (s: Sport, a: number, b: number) => (s.pace === "kmh" ? a > b : a < b);
 
-const de = (n: number, digits = 1) => n.toLocaleString("de-DE", { maximumFractionDigits: digits });
+const de = (n: number, digits = 1) => n.toLocaleString(LOCALE, { maximumFractionDigits: digits });
 /** 5.2 → "5:12" */
 const fmtMinSec = (min: number) => {
   const sec = Math.round(min * 60);
@@ -143,7 +146,7 @@ export const fmtClock = (min: number) => {
 /** For totals: "45 Min.", "3:20 Std." */
 export const fmtTime = (min: number) => {
   const m = Math.round(min);
-  return m < 60 ? `${m} Min.` : `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} Std.`;
+  return m < 60 ? tx`${m} Min.` : tx`${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} Std.`;
 };
 export const fmtDist = (km: number, s?: Sport) => (s?.laps || km < 1 ? `${de(Math.round(km * 1000), 0)} m` : `${de(km, 2)} km`);
 export const fmtPace = (p: number, s: Sport) => (s.pace === "kmh" ? `${de(p)} km/h` : `${fmtMinSec(p)} ${PER[s.pace].unit}`);
@@ -210,12 +213,12 @@ export function cardioRecords(logs: SportLog[]): CardioRecord[] {
     let top: number | null = null;
     for (const { a, date, session } of points) {
       if (a.km) {
-        if (km !== null && a.km > km + 1e-9) out.push({ date, sport, what: "weiteste Strecke", value: fmtDist(a.km, sport), session });
+        if (km !== null && a.km > km + 1e-9) out.push({ date, sport, what: tx("weiteste Strecke"), value: fmtDist(a.km, sport), session });
         km = Math.max(km ?? 0, a.km);
       }
       const p = (a.km ?? 0) >= sport.from ? pace(a) : null;
       if (p !== null) {
-        if (top !== null && faster(sport, p, top)) out.push({ date, sport, what: "bestes Tempo", value: fmtPace(p, sport), session });
+        if (top !== null && faster(sport, p, top)) out.push({ date, sport, what: tx("bestes Tempo"), value: fmtPace(p, sport), session });
         if (top === null || faster(sport, p, top)) top = p;
       }
     }

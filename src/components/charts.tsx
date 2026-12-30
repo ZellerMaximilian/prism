@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays, axis, dateTicks, daysBetween, perDay } from "../lib/chart";
+import { LOCALE, tx } from "../lib/i18n";
 
-const shortDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("de-DE", { day: "numeric", month: "short" });
+const shortDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
 
 // ---------------------------------------------------------------- bars
 
@@ -51,12 +52,12 @@ export function Calendar({ counts, today, weeks, unit }: { counts: Map<string, n
         return [
           month && (
             <span key={d + "m"} style={{ gridRow: 1, gridColumn: `${column} / span 4` }}>
-              {new Date(d + "T12:00:00").toLocaleDateString("de-DE", { month: "short" })}
+              {new Date(d + "T12:00:00").toLocaleDateString(LOCALE, { month: "short" })}
             </span>
           ),
           <i
             key={d}
-            title={`${new Date(d + "T12:00:00").toLocaleDateString("de-DE")}: ${n} ${unit}`}
+            title={`${new Date(d + "T12:00:00").toLocaleDateString(LOCALE)}: ${n} ${unit}`}
             style={{ gridRow: (i % 7) + 2, gridColumn: column, ...(n && { background: `color-mix(in srgb, var(--accent) ${Math.round(25 + (75 * n) / max)}%, var(--bg-sunken))` }) }}
           />,
         ];
@@ -125,7 +126,7 @@ export function LineChart<T extends { date: string; v: number }>({
   }, []);
 
   const points = perDay(all, daily);
-  if (!points.length) return <p className="text-sm text-[var(--fg-muted)]">Keine Werte.</p>;
+  if (!points.length) return <p className="text-sm text-[var(--fg-muted)]">{tx("Keine Werte.")}</p>;
   const smooth = trend ? points.flatMap((p) => (trend(p.date) === null ? [] : [{ date: p.date, v: trend(p.date)! }])) : [];
   const ticks = axis([...points, ...smooth].map((p) => p.v), { zero, steps });
   const [min, max] = [ticks[0], ticks[ticks.length - 1]];

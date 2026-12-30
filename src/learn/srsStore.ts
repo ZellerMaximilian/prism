@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { Card } from "../lib/vaultData";
 import { Grade, params, schedule, SrsState } from "./fsrs";
 import { capFor, daysUntil, Exam, examFor, useLearnSettings } from "./settings";
+import { tx } from "../lib/i18n";
 
 interface Srs {
   states: Record<string, SrsState>;
@@ -125,10 +126,10 @@ export function statusOf(s: SrsState | undefined, now = Date.now()): CardStatus 
   return s.s >= 21 ? "known" : "review";
 }
 export const STATUS_LABEL: Record<CardStatus, string> = {
-  new: "Neu",
-  learning: "Lernen",
-  due: "Fällig",
-  review: "Wiederholen",
-  known: "Sicher",
-  suspended: "Ausgesetzt",
+  new: tx("Neu"),
+  learning: tx("Lernphase"),
+  due: tx("Fällig"),
+  review: tx("Wiederholen"),
+  known: tx("Sicher"),
+  suspended: tx("Ausgesetzt"),
 };

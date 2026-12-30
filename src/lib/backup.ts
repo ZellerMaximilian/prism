@@ -1,6 +1,7 @@
 import { api } from "./api";
 import { flushEditors } from "../editor/registry";
 import { useStore } from "../store";
+import { tx, txErr } from "./i18n";
 
 export const shortPath = (p: string) => p.replace(/^\/Users\/[^/]+\/Library\/CloudStorage\//, "").replace(/^\/Users\/[^/]+/, "~");
 
@@ -10,7 +11,7 @@ export const backupDate = (name: string) => new Date(name.slice(0, 10) + "T" + n
 export async function runBackup(force: boolean) {
   await flushEditors();
   const done = await api.backupRun(force);
-  if (done?.skipped.length) useStore.getState().notify(`Backup fertig, aber nicht kopiert: ${done.skipped.join(", ")}`);
+  if (done?.skipped.length) useStore.getState().notify(tx`Backup fertig, aber nicht kopiert: ${done.skipped.join(", ")}`);
   return done;
 }
 
@@ -23,13 +24,13 @@ export function startAutoBackup() {
       const done = await runBackup(false);
       complained = "";
       if (first && done && !done.skipped.length)
-        useStore.getState().notify(`Erstes Backup angelegt in ${shortPath((await api.backupInfo()).home)}`, {
-          label: "Ansehen",
+        useStore.getState().notify(tx`Erstes Backup angelegt in ${shortPath((await api.backupInfo()).home)}`, {
+          label: tx("Ansehen"),
           run: () => useStore.getState().openFile("prism:backup"),
         });
     } catch (e) {
       // Once per problem, not every hour.
-      if (complained !== String(e)) useStore.getState().notify(`Backup fehlgeschlagen: ${e}`);
+      if (complained !== String(e)) useStore.getState().notify(tx`Backup fehlgeschlagen: ${txErr(e)}`);
       complained = String(e);
     }
   };

@@ -3,6 +3,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { api } from "../lib/api";
 import { useStore } from "../store";
+import { tx } from "../lib/i18n";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
@@ -73,7 +74,7 @@ export async function indexPendingPdfs() {
           await task.destroy();
           await api.indexPdf(path, pages);
         } catch (e) {
-          console.warn("PDF-Text konnte nicht gelesen werden:", path, e);
+          console.warn(tx("PDF-Text konnte nicht gelesen werden:"), path, e);
         }
       }
     } while (again);

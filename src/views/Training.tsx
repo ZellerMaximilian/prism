@@ -33,6 +33,7 @@ import {
   weekStart,
   Workout,
 } from "../training/workouts";
+import { comma, count, LOCALE, tx, txErr } from "../lib/i18n";
 
 type Tab = "overview" | "workouts" | "exercises" | "endurance" | "body";
 const DAY = 86_400_000;
@@ -63,7 +64,7 @@ export function TrainingView() {
     useTrainingStart.setState({ entry: null });
   };
 
-  if (!loaded) return <div className="view">Lade …</div>;
+  if (!loaded) return <div className="view">{tx("Lade …")}</div>;
   // One day of a table with many is changed in the note itself.
   const edit = (s: Workout) => (s.dated ? openAt(s.path, s.start, { pane: "other" }) : setEditing(s));
 
@@ -83,20 +84,20 @@ export function TrainingView() {
   const newKind = kind ?? (planned ? (isCardioTitle(planned.title) ? "cardio" : "strength") : undefined) ?? (tab === "endurance" ? "cardio" : tab === "exercises" ? "strength" : undefined) ?? all[all.length - 1]?.kind ?? "strength";
   const switcher = editing === "new" && (
     <div className="seg sm">
-      {([["strength", "Kraft"], ["cardio", "Ausdauer"]] as const).map(([k, l]) => (
+      {([["strength", tx("Kraft")], ["cardio", tx("Ausdauer")]] as const).map(([k, l]) => (
         <button key={k} className={newKind === k ? "on" : ""} onClick={() => setKind(k)}>
           {l}
         </button>
       ))}
     </div>
   );
-  const sub = [all.length && `${all.length} Workouts`, exs.length && `${exs.length} Übungen`, logs.length && logs.map((l) => l.sport.name).slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+  const sub = [all.length && tx`${all.length} Workouts`, exs.length && tx`${exs.length} Übungen`, logs.length && logs.map((l) => l.sport.name).slice(0, 3).join(", ")].filter(Boolean).join(" · ");
 
   return (
     <div className="view training-view">
-      <ViewHeader title="Training" sub={sub || "Noch keine Workouts"}>
+      <ViewHeader title="Training" sub={sub || tx("Noch keine Workouts")}>
         <button className="btn" onClick={() => (setKind(null), setEditing("new"))}>
-          <Plus size={15} /> Workout eintragen
+          <Plus size={15} /> {tx("Workout eintragen")}
         </button>
       </ViewHeader>
 
@@ -104,12 +105,11 @@ export function TrainingView() {
         <div className="hint-box">
           <Dumbbell size={18} />
           <div>
-            Noch keine Trainingsdaten. Klick auf <b>Workout eintragen</b> – Prism legt die Tabelle in der Tagesnotiz an. Du kannst
-            auch einen{" "}
+            {tx("Noch keine Trainingsdaten. Klick auf")} <b>{tx("Workout eintragen")}</b> {tx("– Prism legt die Tabelle in der Tagesnotiz an. Du kannst auch einen")}{" "}
             <button className="link-btn" onClick={() => setTab("body")}>
-              Verlauf für Gewicht und Schlaf
+              {tx("Verlauf für Gewicht und Schlaf")}
             </button>{" "}
-            führen oder Tabellen selbst schreiben: <b>Übung</b> und <b>Gewicht</b> für Kraft, <b>Sport</b>, <b>Strecke</b> oder <b>Bahnen</b> und <b>Dauer</b> für Ausdauer.
+            {tx("führen oder Tabellen selbst schreiben:")} <b>{tx("Übung")}</b> {tx("und")} <b>{tx("Gewicht")}</b> {tx("für Kraft,")} <b>Sport</b>, <b>{tx("Strecke")}</b> {tx("oder")} <b>{tx("Bahnen")}</b> {tx("und")} <b>{tx("Dauer")}</b> {tx("für Ausdauer.")}
           </div>
         </div>
       ) : (
@@ -117,11 +117,11 @@ export function TrainingView() {
           <div className="seg">
             {(
               [
-                ["overview", "Übersicht"],
+                ["overview", tx("Übersicht")],
                 ["workouts", "Workouts"],
-                ["exercises", "Kraftübungen"],
-                ["endurance", "Ausdauer"],
-                ["body", "Körper"],
+                ["exercises", tx("Kraftübungen")],
+                ["endurance", tx("Ausdauer")],
+                ["body", tx("Körper")],
               ] as [Tab, string][]
             ).map(([k, l]) => (
               <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
@@ -163,13 +163,13 @@ export function TrainingView() {
 
 // ---------------------------------------------------------------- overview
 
-const short = (n: number) => n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+const short = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const isCardio = (w: Workout): w is CardioSession => w.kind === "cardio";
 const minutes = (list: Workout[]) => sum(list, (w) => (isCardio(w) ? sum(w.rows, (a) => a.min) : 0));
 const kilometres = (list: Workout[]) => sum(list, (w) => (isCardio(w) ? sum(w.rows, (a) => a.km) : 0));
 const tonnage = (list: Workout[]) => sum(list, (w) => (isCardio(w) ? 0 : sessionVolume(w)));
 const names = (w: Workout) => (isCardio(w) ? w.rows.map((a) => a.name) : w.rows.map((r) => r.ex));
-const summary = (w: Workout) => (isCardio(w) ? w.rows.map(describe).join(", ") : `${sessionSets(w)} Sätze · ${fmtVol(sessionVolume(w))}`);
+const summary = (w: Workout) => (isCardio(w) ? w.rows.map(describe).join(", ") : tx`${sessionSets(w)} Sätze · ${fmtVol(sessionVolume(w))}`);
 
 function Overview({
   all,
@@ -220,43 +220,43 @@ function Overview({
   return (
     <>
       <div className="stat-row">
-        <Stat label="Diese Woche" value={thisWeek.n} hint="Workouts seit Montag, Kraft und Ausdauer" />
-        <Stat label="Ø pro Woche" value={avg.toFixed(1).replace(".", ",")} hint="Letzte 8 volle Wochen" />
-        <Stat label="Wochen in Folge" value={row} hint="Mit mindestens einem Workout" />
-        {strength && <Stat label="Volumen 30 Tage" value={fmtVol(tonnage(last30))} hint="Sätze × Wdh × Gewicht" />}
-        {cardio && <Stat label="Ausdauer 30 Tage" value={fmtTime(minutes(last30))} hint={`Diese Woche ${fmtTime(thisWeek.min)}`} />}
-        {cardio && <Stat label="Strecke 30 Tage" value={fmtDist(kilometres(last30))} hint={`Diese Woche ${fmtDist(thisWeek.km)}`} />}
+        <Stat label={tx("Diese Woche")} value={thisWeek.n} hint={tx("Workouts seit Montag, Kraft und Ausdauer")} />
+        <Stat label={tx("Ø pro Woche")} value={comma(avg.toFixed(1))} hint={tx("Letzte 8 volle Wochen")} />
+        <Stat label={tx("Wochen in Folge")} value={row} hint={tx("Mit mindestens einem Workout")} />
+        {strength && <Stat label={tx("Volumen 30 Tage")} value={fmtVol(tonnage(last30))} hint={tx("Sätze × Wdh × Gewicht")} />}
+        {cardio && <Stat label={tx("Ausdauer 30 Tage")} value={fmtTime(minutes(last30))} hint={tx`Diese Woche ${fmtTime(thisWeek.min)}`} />}
+        {cardio && <Stat label={tx("Strecke 30 Tage")} value={fmtDist(kilometres(last30))} hint={tx`Diese Woche ${fmtDist(thisWeek.km)}`} />}
       </div>
 
       <div className="learn-charts">
         <div>
           <div className="view-h-row">
-            <h3 className="view-h">{metric === "vol" ? "Kraftvolumen pro Woche in Tonnen" : "Ausdauer pro Woche in Stunden"}</h3>
+            <h3 className="view-h">{metric === "vol" ? tx("Kraftvolumen pro Woche in Tonnen") : tx("Ausdauer pro Woche in Stunden")}</h3>
             {strength && cardio && (
               <div className="seg sm">
                 <button className={metric === "vol" ? "on" : ""} onClick={() => setShown("vol")}>
-                  Kraft
+                  {tx("Kraft")}
                 </button>
                 <button className={metric === "min" ? "on" : ""} onClick={() => setShown("min")}>
-                  Ausdauer
+                  {tx("Ausdauer")}
                 </button>
               </div>
             )}
           </div>
           <Bars
             bars={weeks.map((w, i) => ({
-              label: w.start.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" }),
+              label: w.start.toLocaleDateString(LOCALE, { day: "numeric", month: "numeric" }),
               v: w[metric],
               text: metric === "vol" ? short(w.vol / 1000) : short(w.min / 60),
-              title: `Woche ab ${w.start.toLocaleDateString("de-DE", { day: "numeric", month: "short" })}: ${metric === "vol" ? fmtVol(w.vol) : `${fmtTime(w.min)}, ${fmtDist(w.km)}`} (${w.n} Workout${w.n === 1 ? "" : "s"} insgesamt)`,
+              title: tx`Woche ab ${w.start.toLocaleDateString(LOCALE, { day: "numeric", month: "short" })}: ${metric === "vol" ? fmtVol(w.vol) : `${fmtTime(w.min)}, ${fmtDist(w.km)}`} (${count(w.n, "Workout", "Workouts")} insgesamt)`,
               open: i === weeks.length - 1,
             }))}
           />
         </div>
         <div>
-          <h3 className="view-h">Neue Bestleistungen</h3>
+          <h3 className="view-h">{tx("Neue Bestleistungen")}</h3>
           {!best.length ? (
-            <p className="text-sm text-[var(--fg-muted)]">Sobald du mehr Gewicht schaffst, weiter oder schneller unterwegs bist als je zuvor, taucht es hier auf.</p>
+            <p className="text-sm text-[var(--fg-muted)]">{tx("Sobald du mehr Gewicht schaffst, weiter oder schneller unterwegs bist als je zuvor, taucht es hier auf.")}</p>
           ) : (
             <div className="pr-list">
               {best.slice(0, 6).map((p, i) => (
@@ -274,7 +274,7 @@ function Overview({
         </div>
       </div>
 
-      <h3 className="view-h">Letzte Workouts</h3>
+      <h3 className="view-h">{tx("Letzte Workouts")}</h3>
       <div className="session-cards">
         {recent.map((s) => (
           <button key={s.id} className="session-card" onClick={() => onSession(s)}>
@@ -284,7 +284,7 @@ function Overview({
             <div className="sc-ex">{names(s).join(" · ")}</div>
             <div className="sc-meta">
               {summary(s)}
-              {s.feel != null ? ` · Gefühl ${s.feel}/10` : ""}
+              {s.feel != null ? tx` · Gefühl ${s.feel}/10` : ""}
             </div>
           </button>
         ))}
@@ -371,12 +371,12 @@ function SessionDetail({
       <div className="flex flex-wrap items-baseline gap-3">
         <h3 className="text-lg font-semibold">{fmtDate(s.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3>
         <span className="text-sm text-[var(--fg-muted)]">
-          {s.rows.length} Übungen · {sessionSets(s)} Sätze · {fmtVol(sessionVolume(s))}
-          {s.feel != null ? ` · Gefühl ${s.feel}/10` : ""}
+          {s.rows.length} {tx("Übungen ·")} {sessionSets(s)} {tx("Sätze ·")} {fmtVol(sessionVolume(s))}
+          {s.feel != null ? tx` · Gefühl ${s.feel}/10` : ""}
         </span>
         <div className="ml-auto flex gap-1.5">
           <button className="btn sm" onClick={() => onEdit(s)}>
-            <Pencil size={13} /> Bearbeiten
+            <Pencil size={13} /> {tx("Bearbeiten")}
           </button>
           <button className="btn-ghost sm" onClick={() => openAt(s.path, s.start)} title={s.path}>
             <FileText size={13} /> {stem(s.path)}
@@ -386,11 +386,11 @@ function SessionDetail({
       <table className="wo-table">
         <thead>
           <tr>
-            <th>Übung</th>
-            <th>Sätze × Wdh</th>
-            <th>Gewicht</th>
-            <th>vs. letztes Mal</th>
-            <th>1RM (geschätzt)</th>
+            <th>{tx("Übung")}</th>
+            <th>{tx("Sätze × Wdh")}</th>
+            <th>{tx("Gewicht")}</th>
+            <th>{tx("vs. letztes Mal")}</th>
+            <th>{tx("1RM (geschätzt)")}</th>
           </tr>
         </thead>
         <tbody>
@@ -412,7 +412,7 @@ function SessionDetail({
                 <td>{r.weight != null ? `${fmtKg(r.weight)} kg` : "–"}</td>
                 <td>
                   {d === null ? (
-                    <span className="text-[var(--fg-muted)]">{prev ? "–" : "neu"}</span>
+                    <span className="text-[var(--fg-muted)]">{prev ? "–" : tx("neu")}</span>
                   ) : d > 0 ? (
                     <span className="up">
                       <ArrowUp size={12} /> {fmtKg(d)} kg
@@ -423,7 +423,7 @@ function SessionDetail({
                     </span>
                   ) : (
                     <span className="text-[var(--fg-muted)]">
-                      <Minus size={12} className="inline" /> gleich
+                      <Minus size={12} className="inline" /> {tx("gleich")}
                     </span>
                   )}
                 </td>
@@ -460,7 +460,7 @@ function Exercises({
   return (
     <div className="training">
       <div className="ex-list">
-        <input className="view-input w-full mb-1" placeholder="Übung suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="view-input w-full mb-1" placeholder={tx("Übung suchen …")} value={q} onChange={(e) => setQ(e.target.value)} />
         {shown.map((e) => {
           const last = e.points[e.points.length - 1];
           const isPr = last.weight != null && last.weight >= (e.best ?? 0) && e.points.length > 1;
@@ -468,7 +468,7 @@ function Exercises({
             <button key={e.key} className={`ex-row ${cur === e ? "on" : ""}`} onClick={() => onSelect(e.name)}>
               <span className="truncate">{e.name}</span>
               <span className="ex-val">
-                {last.weight != null ? `${fmtKg(last.weight)} kg` : `${last.reps ?? ""} Wdh`}
+                {last.weight != null ? `${fmtKg(last.weight)} kg` : tx`${last.reps ?? ""} Wdh`}
                 {isPr ? " 🏆" : ""}
               </span>
               <Spark points={e.points.map((p) => p.weight ?? p.reps ?? 0)} />
@@ -481,14 +481,14 @@ function Exercises({
           <div className="flex flex-wrap items-baseline gap-3">
             <h3 className="text-lg font-semibold">{cur.name}</h3>
             <span className="text-sm text-[var(--fg-muted)]">
-              {cur.points.length} Einheiten · Bestwert {fmtKg(cur.best)} kg · 1RM ≈ {fmtKg(cur.bestE1rm)} kg
+              {cur.points.length} {tx("Einheiten · Bestwert")} {fmtKg(cur.best)} kg · 1RM ≈ {fmtKg(cur.bestE1rm)} kg
             </span>
             <div className="seg sm ml-auto">
               {(
                 [
-                  ["weight", "Gewicht"],
+                  ["weight", tx("Gewicht")],
                   ["e1rm", "1RM"],
-                  ["volume", "Volumen"],
+                  ["volume", tx("Volumen")],
                 ] as [Metric, string][]
               ).map(([k, l]) => (
                 <button key={k} className={metric === k ? "on" : ""} onClick={() => setMetric(k)}>
@@ -508,10 +508,10 @@ function Exercises({
           <table className="wo-table">
             <thead>
               <tr>
-                <th>Datum</th>
-                <th>Bester Satz</th>
-                <th>Sätze</th>
-                <th>Volumen</th>
+                <th>{tx("Datum")}</th>
+                <th>{tx("Bester Satz")}</th>
+                <th>{tx("Sätze")}</th>
+                <th>{tx("Volumen")}</th>
                 <th>1RM</th>
               </tr>
             </thead>
@@ -612,7 +612,7 @@ function WorkoutEditor({
     if (!clean.length) return onClose();
     setBusy(true);
     const withNote = clean.some((r) => r.note.trim());
-    const head = ["Übung", "Sätze", "Wdh", "Gewicht", ...(withNote ? ["Notiz"] : [])];
+    const head = [tx("Übung"), tx("Sätze"), tx("Wdh"), tx("Gewicht"), ...(withNote ? [tx("Notiz")] : [])];
     const table = serializeTable({
       head,
       align: head.map((_, i) => (i > 0 && i < 4 ? "r" : "")) as ("" | "l" | "r" | "c")[],
@@ -622,7 +622,7 @@ function WorkoutEditor({
       await saveWorkout({ old: session, date, title: "Workout", table, feel });
       onClose();
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
       setBusy(false);
     }
   };
@@ -637,35 +637,35 @@ function WorkoutEditor({
         }}
       >
         <div className="modal-head">
-          <h2>{session ? "Workout bearbeiten" : "Workout eintragen"}</h2>
+          <h2>{session ? tx("Workout bearbeiten") : tx("Workout eintragen")}</h2>
           {switcher}
-          <button className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <button className="icon-btn" onClick={onClose} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="field">
-            Datum
+            {tx("Datum")}
             <input type="date" value={date} disabled={!!session} onChange={(e) => setDate(e.target.value)} />
           </label>
           <label className="field">
-            Gefühl
+            {tx("Gefühl")}
             <input className="w-16" inputMode="decimal" placeholder="–" value={feel} onChange={(e) => setFeel(e.target.value)} />
             <span className="text-[var(--fg-muted)]">/10</span>
           </label>
           {!session && last && (
-            <button className="btn-ghost sm ml-auto" onClick={() => setRows(last.rows.map(toDraft))} title={`Übungen vom ${fmtDate(last.date)}`}>
-              <Copy size={13} /> Letztes Workout übernehmen
+            <button className="btn-ghost sm ml-auto" onClick={() => setRows(last.rows.map(toDraft))} title={tx`Übungen vom ${fmtDate(last.date)}`}>
+              <Copy size={13} /> {tx("Letztes Workout übernehmen")}
             </button>
           )}
         </div>
         {existing && (
           <div className="wo-hint">
-            Für diesen Tag gibt es schon ein Workout.{" "}
+            {tx("Für diesen Tag gibt es schon ein Workout.")}{" "}
             <button className="link-btn" onClick={() => onOpen(existing)}>
-              Das bearbeiten
+              {tx("Das bearbeiten")}
             </button>{" "}
-            oder ein zweites anlegen.
+            {tx("oder ein zweites anlegen.")}
           </div>
         )}
         <datalist id="wo-known">
@@ -674,11 +674,11 @@ function WorkoutEditor({
           ))}
         </datalist>
         <div className="wo-grid">
-          <div className="wo-h">Übung</div>
-          <div className="wo-h">Sätze</div>
-          <div className="wo-h">Wdh</div>
+          <div className="wo-h">{tx("Übung")}</div>
+          <div className="wo-h">{tx("Sätze")}</div>
+          <div className="wo-h">{tx("Wdh")}</div>
           <div className="wo-h">kg</div>
-          <div className="wo-h">Notiz</div>
+          <div className="wo-h">{tx("Notiz")}</div>
           <div />
           {rows.map((r, i) => {
             const prev = r.ex.trim() ? lastFor(r.ex) : null;
@@ -687,7 +687,7 @@ function WorkoutEditor({
                 <input
                   ref={i === 0 ? first : undefined}
                   list="wo-known"
-                  placeholder="z.B. Bankdrücken"
+                  placeholder={tx("z.B. Bankdrücken")}
                   value={r.ex}
                   onChange={(e) => set(i, { ex: e.target.value })}
                   onBlur={() => {
@@ -719,20 +719,20 @@ function WorkoutEditor({
                   }}
                 />
                 <div className="wo-actions">
-                  <button tabIndex={-1} title="Nach oben" onClick={() => move(i, -1)}>
+                  <button tabIndex={-1} title={tx("Nach oben")} onClick={() => move(i, -1)}>
                     <ArrowUp size={12} />
                   </button>
-                  <button tabIndex={-1} title="Nach unten" onClick={() => move(i, 1)}>
+                  <button tabIndex={-1} title={tx("Nach unten")} onClick={() => move(i, 1)}>
                     <ArrowDown size={12} />
                   </button>
-                  <button tabIndex={-1} title="Entfernen" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [empty()]))}>
+                  <button tabIndex={-1} title={tx("Entfernen")} onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : [empty()]))}>
                     <Trash2 size={12} />
                   </button>
                 </div>
                 {prev && (
                   <div className="wo-prev">
-                    Letztes Mal: {prev.sets ?? 1} × {prev.reps ?? "–"} × {fmtKg(prev.weight)} kg
-                    {r.weight && prev.weight != null && Number(r.weight.replace(",", ".")) > prev.weight ? <span className="up"> · neuer Bestwert? 💪</span> : ""}
+                    {tx("Letztes Mal:")} {prev.sets ?? 1} × {prev.reps ?? "–"} × {fmtKg(prev.weight)} kg
+                    {r.weight && prev.weight != null && Number(r.weight.replace(",", ".")) > prev.weight ? <span className="up"> {tx("· neuer Bestwert? 💪")}</span> : ""}
                   </div>
                 )}
               </div>
@@ -740,17 +740,17 @@ function WorkoutEditor({
           })}
         </div>
         <button className="btn-ghost sm" onClick={() => setRows((rs) => [...rs, empty()])}>
-          <Plus size={13} /> Übung hinzufügen
+          <Plus size={13} /> {tx("Übung hinzufügen")}
         </button>
         <div className="modal-foot">
           <span className="text-xs text-[var(--fg-muted)]">
-            Wird als Tabelle in {session ? stem(session.path) : `der Tagesnotiz vom ${fmtDate(date)}`} gespeichert · ⌘↵ speichert
+            {tx("Wird als Tabelle in")} {session ? stem(session.path) : tx`der Tagesnotiz vom ${fmtDate(date)}`} {tx("gespeichert · ⌘↵ speichert")}
           </span>
           <button className="btn-ghost" onClick={onClose}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button className="btn primary" disabled={busy} onClick={() => void save()}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </div>
       </div>

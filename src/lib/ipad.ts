@@ -2,14 +2,15 @@ import { ask, open } from "@tauri-apps/plugin-dialog";
 import { api, baseName } from "./api";
 import { dropPdf } from "../pdf/pdfCache";
 import { useStore } from "../store";
+import { tx, txErr } from "./i18n";
 
 /** PDFs for the iPad live in a synced folder; the vault keeps a link to them (see src-tauri/src/ipad.rs). */
 
 export async function chooseIpadFolder(): Promise<string | null> {
-  const picked = await open({ directory: true, title: "iPad-Ordner in OneDrive wählen" });
+  const picked = await open({ directory: true, title: tx("iPad-Ordner in OneDrive wählen") });
   if (typeof picked !== "string") return null;
   await api.ipadSetFolder(picked);
-  useStore.getState().notify(`iPad-Ordner: „${baseName(picked)}“`);
+  useStore.getState().notify(tx`iPad-Ordner: „${baseName(picked)}“`);
   return picked;
 }
 
@@ -18,10 +19,10 @@ async function ensureFolder(): Promise<boolean> {
   const suggestion = await api.ipadSuggest();
   if (!suggestion) return (await chooseIpadFolder()) !== null;
   const shown = suggestion.replace(/^\/Users\/[^/]+\/Library\/CloudStorage\//, "");
-  const ok = await ask(`PDFs fürs iPad werden in „${shown}“ abgelegt und von OneDrive synchronisiert.`, {
-    title: "iPad-Ordner einrichten",
-    okLabel: "Ordner verwenden",
-    cancelLabel: "Anderen wählen …",
+  const ok = await ask(tx`PDFs fürs iPad werden in „${shown}“ abgelegt und von OneDrive synchronisiert.`, {
+    title: tx("iPad-Ordner einrichten"),
+    okLabel: tx("Ordner verwenden"),
+    cancelLabel: tx("Anderen wählen …"),
   });
   if (!ok) return (await chooseIpadFolder()) !== null;
   await api.ipadSetFolder(suggestion);
@@ -34,13 +35,13 @@ export async function toggleIpad(path: string, onIpad: boolean) {
     if (!onIpad) {
       if (!(await ensureFolder())) return;
       await api.ipadAdd(path);
-      s.notify(`„${baseName(path)}“ liegt jetzt im iPad-Ordner`);
+      s.notify(tx`„${baseName(path)}“ liegt jetzt im iPad-Ordner`);
     } else {
       await api.ipadRemove(path);
-      s.notify(`„${baseName(path)}“ ist wieder nur in Prism`);
+      s.notify(tx`„${baseName(path)}“ ist wieder nur in Prism`);
     }
   } catch (e) {
-    s.notify(String(e));
+    s.notify(txErr(e));
   }
   dropPdf(path);
   await s.refreshTree();
@@ -52,12 +53,12 @@ async function adopt() {
     if (!added.length) return;
     const s = useStore.getState();
     await s.refreshTree();
-    s.notify(added.length === 1 ? `Neu vom iPad: „${baseName(added[0])}“` : `${added.length} neue PDFs vom iPad`, {
-      label: "Öffnen",
+    s.notify(added.length === 1 ? tx`Neu vom iPad: „${baseName(added[0])}“` : tx`${added.length} neue PDFs vom iPad`, {
+      label: tx("Öffnen"),
       run: () => useStore.getState().openFile(added[0]),
     });
   } catch (e) {
-    console.warn("iPad-Ordner:", e);
+    console.warn(tx("iPad-Ordner:"), e);
   }
 }
 

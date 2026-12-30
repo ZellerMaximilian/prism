@@ -77,8 +77,9 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 | `src/store.ts` | Zustand: Vault, Dateibaum, Tabs und Hälften, Toasts |
 | `src/lib/vaultData.ts` | liest aus allen Notizen Karten, Aufgaben, Tags, Icons (`parseNote`) |
 | `src/lib/frontmatter.ts`, `icons.ts` | Icon einer Notiz = `icon: 📘` im Frontmatter |
+| `src/lib/i18n.ts`, `en.ts` | Deutsch und Englisch. Gespeichert pro Mac in `prism.lang`, der Wechsel lädt das Fenster neu. Fehlermeldungen aus Rust sind deutsch und werden mit `txErr` übersetzt |
 | `src/lib/prefs.ts`, `src/views/Settings.tsx` | Einstellungen; Aussehen geht über CSS-Variablen und `data-accent` (`applyPrefs`) |
-| `src/lib/deadlines.ts`, `reminderService.ts` | Datum aus Deutsch lesen; alle 30 s Erinnerungen prüfen |
+| `src/lib/deadlines.ts`, `reminderService.ts` | Datum aus Deutsch oder Englisch lesen (je nach Sprache); alle 30 s Erinnerungen prüfen |
 | `src/lib/graphGroups.ts` | Graph-Gruppen: Ordner, Tags, Themen (Modularität) |
 | `src/editor/` | `NoteEditor` (Aufbau), `livePreview` (Darstellung), `outline` (Einrücken/Einklappen), `cells` (ausführbares Python und SQL), `codeBlocks` (Sprachleiste, OCL, was ausführbar ist: `cellLang`), `lecture` (Seitenmarken beim Mitschreiben), `completions` (`[[` und `/`), `tableWidget` |
 | `src/pdf/` | `PdfView` (Anzeige), `annStore` (Markierungen), `pdfCache` (Indizierung) |
@@ -94,7 +95,7 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 | `src/lib/prefs.ts` | Aussehen und Verhalten pro Mac; wirkt über `data-…` und CSS-Variablen an `<html>` |
 | `src/training/` | `tables` findet Tabellen (mit Spalte „Datum“: ein Eintrag pro Tag, `dated`), `workouts` liest Kraft, `cardio` Ausdauer, `intervals` Serien, `body` Gewicht und Schlaf, `plan` den Wochenplan, `goals` die Wochenziele. `save` schreibt in die Tagesnotiz, `log` in Jahresnotizen unter `Training/`. Ansichten: `views/Training.tsx`, `views/training/` |
 | `src/lib/chart.ts`, `src/components/charts.tsx` | alle Diagramme: Achsen, Tage und Serien rechnen, dann zeichnen (Balken, Kalender, Linie). Balken und gefüllte Flächen beginnen immer bei 0, pro Tag gibt es einen Punkt |
-| `demo/` | Demo-Vault und ein Ersatz fürs Backend im Browser (`npm run demo`) |
+| `demo/` | Demo-Vault (`vault`, englisch `vault-en`) und ein Ersatz fürs Backend im Browser (`npm run demo`) |
 | `src/lib/drawio.ts`, `public/drawio/` | `.drawio` als Bild: siehe unten |
 | `src/views/` | Ansichten als Tabs mit Pfad `prism:<name>`, Register in `index.tsx` |
 | `src-tauri/src/sql.rs` | SQL-Zellen: jeder Lauf mit leerer Datenbank im Speicher, Blöcke darüber zuerst; kein Dateizugriff, Abbruch nach 10 s |
@@ -119,6 +120,10 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 
 ## Rezepte
 
+- **Neuer Text in der Oberfläche:** deutsch in den Code, `tx("Speichern")` oder mit Werten ``tx`Woche ab ${x}` ``, dann die englische Fassung in `lib/en.ts` (Schlüssel `Woche ab {0}`). Zahl mit Wort: `count(n, "Karte", "Karten")`. `npm test` meldet fehlende und überflüssige Einträge.
+- **Datum und Zahlen:** `LOCALE` statt `"de-DE"`, `comma()` für Dezimalzahlen.
+- **Datei, die Prism selbst anlegt:** Pfad mit `ownFile` bilden. Es nimmt eine vorhandene Datei in beiden Sprachen („Aufgaben.md“ oder „Tasks.md“) und legt sonst eine in der gewählten an.
+- **Tabellenspalten:** Prism liest deutsche und englische Köpfe, egal welche Sprache eingestellt ist (`training/`).
 - **Neuer Tipp:** Eintrag in `GUIDES` (`lib/help.ts`). Mit `when` erscheint er einmal, wenn die Ansicht zum ersten Mal offen ist.
 - **Logo ändern:** `src-tauri/app-icon.svg` (App) und `public/prism-mark.svg` (in der Oberfläche), dann `npx tauri icon src-tauri/app-icon.svg`.
 - **Neue Ansicht:** Komponente in `src/views/`, dann in `index.tsx` bei `ViewHost` und `viewMeta` eintragen.
@@ -131,7 +136,7 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 ## Entwickeln und testen
 
 ```bash
-npm test                       # Karten, Aufgaben, Training, Diagramme (tests/)
+npm test                       # Karten, Aufgaben, Training, Diagramme, Übersetzung (tests/; *.en.test.ts läuft auf Englisch)
 (cd src-tauri && cargo test)   # Links, Versionen, Backup, SQL
 npm run demo                   # Oberfläche im Browser mit erfundenen Daten
 npm run tauri dev

@@ -1,9 +1,10 @@
-import { Task, TEMPLATE_DIR } from "./vaultData";
+import { bothNames } from "./i18n";
+import { Task } from "./vaultData";
 import { baseName } from "./api";
 
 /** A subject is simply a folder: "Uni/Analysis 2", or "Sport" if the files lie right in there. */
 
-const NOT_A_SUBJECT = new Set(["Daily", "Training", "attachments", "iPad", TEMPLATE_DIR]);
+const NOT_A_SUBJECT = new Set(["Daily", "Training", "attachments", "iPad", ...bothNames("Vorlagen")]);
 
 /** Group by the first two folder levels; null for files at the top and for Prism's own folders. */
 export function subjectOf(path: string): string | null {

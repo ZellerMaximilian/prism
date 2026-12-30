@@ -4,6 +4,7 @@ import { lineDiff } from "../lib/lineDiff";
 import { noteText, setNoteText } from "../lib/noteEdit";
 import { useStore } from "../store";
 import { ViewHeader } from "./common";
+import { LOCALE, tx, txErr } from "../lib/i18n";
 
 type Version = Awaited<ReturnType<typeof api.noteVersions>>[number];
 
@@ -35,40 +36,40 @@ export function VersionsView({ path }: { path: string }) {
       const before = await noteText(path);
       await setNoteText(path, v.body);
       s.openFile(path);
-      s.notify("Version wiederhergestellt", { label: "Rückgängig", run: () => setNoteText(path, before) });
+      s.notify(tx("Version wiederhergestellt"), { label: tx("Rückgängig"), run: () => setNoteText(path, before) });
     } catch (e) {
-      s.notify(String(e));
+      s.notify(txErr(e));
     }
   };
 
-  if (!versions) return <div className="view">Lade …</div>;
+  if (!versions) return <div className="view">{tx("Lade …")}</div>;
   return (
     <div className="view">
-      <ViewHeader title="Frühere Versionen" sub={stem(path)}>
+      <ViewHeader title={tx("Frühere Versionen")} sub={stem(path)}>
         <button className="btn-ghost" onClick={() => useStore.getState().openFile(path)}>
-          Zur Notiz
+          {tx("Zur Notiz")}
         </button>
         {version && (
           <button className="btn" onClick={() => void restore(version)}>
-            Diese Version wiederherstellen
+            {tx("Diese Version wiederherstellen")}
           </button>
         )}
       </ViewHeader>
       {!version ? (
-        <p className="backup-hint">Noch keine früheren Versionen. Prism merkt sich beim Bearbeiten etwa alle 10 Minuten den alten Stand.</p>
+        <p className="backup-hint">{tx("Noch keine früheren Versionen. Prism merkt sich beim Bearbeiten etwa alle 10 Minuten den alten Stand.")}</p>
       ) : (
         <div className="versions">
           <div className="version-list">
             {versions.map((v) => (
               <button key={v.id} className={v === version ? "on" : ""} onClick={() => setPicked(v.id)}>
-                {new Date(v.ts).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                {new Date(v.ts).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
               </button>
             ))}
           </div>
           <div>
             <div className="version-key">
-              <span className="del">nur in dieser Version</span>
-              <span className="add">später dazugekommen</span>
+              <span className="del">{tx("nur in dieser Version")}</span>
+              <span className="add">{tx("später dazugekommen")}</span>
             </div>
             <pre className="version-text">
               {diff.map((l, i) => (

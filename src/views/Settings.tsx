@@ -9,7 +9,8 @@ import { backupDate, shortPath } from "../lib/backup";
 import { chooseIpadFolder } from "../lib/ipad";
 import { DEFAULT_PREFS, Prefs, usePrefs } from "../lib/prefs";
 import { useReminderPrefs } from "../lib/reminderService";
-import { ensureTemplates, TEMPLATE_DAILY } from "../lib/templates";
+import { LangSwitch } from "../components/LangSwitch";
+import { ensureTemplates, dailyTemplatePath } from "../lib/templates";
 import { useLearnSettings } from "../learn/settings";
 import { openMacroFile } from "../editor/mathMacros";
 import { switchVault } from "../components/Sidebar";
@@ -17,14 +18,15 @@ import { Theme, useStore } from "../store";
 import { ViewHeader } from "./common";
 import { SettingsDialog } from "./LearnSettings";
 import { ReminderDialog } from "./Tasks";
+import { LOCALE, tx, txErr } from "../lib/i18n";
 
 const ACCENTS: [Prefs["accent"], string][] = [
-  ["violett", "Violett"],
-  ["blau", "Blau"],
-  ["gruen", "Grün"],
+  ["violett", tx("Violett")],
+  ["blau", tx("Blau")],
+  ["gruen", tx("Grün")],
   ["orange", "Orange"],
-  ["rosa", "Rosa"],
-  ["grau", "Grau"],
+  ["rosa", tx("Rosa")],
+  ["grau", tx("Grau")],
 ];
 
 function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange(v: T): void }) {
@@ -88,7 +90,7 @@ export function SettingsView() {
     try {
       await fn();
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
     }
   };
   useEffect(() => {
@@ -102,140 +104,144 @@ export function SettingsView() {
   const setPy = (path: string | null) =>
     guard(async () => {
       setPython(await api.pythonSet(path));
-      useStore.getState().notify("Python gewechselt, Variablen wurden zurückgesetzt");
+      useStore.getState().notify(tx("Python gewechselt, Variablen wurden zurückgesetzt"));
     });
   const pickPython = () =>
     guard(async () => {
-      const f = await open({ title: "python3 auswählen", defaultPath: python?.path ?? undefined });
+      const f = await open({ title: tx("python3 auswählen"), defaultPath: python?.path ?? undefined });
       if (typeof f === "string") await setPy(f);
     });
   const openTemplate = () =>
     guard(async () => {
       await ensureTemplates();
-      if (useStore.getState().files.some((f) => f.path === TEMPLATE_DAILY)) useStore.getState().openFile(TEMPLATE_DAILY);
-      else useStore.getState().notify(`„${TEMPLATE_DAILY}“ gibt es nicht`);
+      const path = dailyTemplatePath();
+      if (useStore.getState().files.some((f) => f.path === path)) useStore.getState().openFile(path);
+      else useStore.getState().notify(tx`„${path}“ gibt es nicht`);
     });
 
   const times = [
-    remind.dayBefore != null && `am Vortag ${remind.dayBefore} Uhr`,
-    remind.morning != null && `am Tag selbst ${remind.morning} Uhr`,
-    remind.minutesBefore != null && `${remind.minutesBefore} Min. vor Terminen`,
+    remind.dayBefore != null && tx`am Vortag ${remind.dayBefore} Uhr`,
+    remind.morning != null && tx`am Tag selbst ${remind.morning} Uhr`,
+    remind.minutesBefore != null && tx`${remind.minutesBefore} Min. vor Terminen`,
   ].filter(Boolean);
   const looksDefault = (Object.keys(DEFAULT_PREFS) as (keyof Prefs)[]).every((k) => String(p[k]) === String(DEFAULT_PREFS[k])) && theme === "system";
 
   return (
     <div className="view prefs">
-      <ViewHeader title="Einstellungen" sub="Änderungen gelten sofort">
-        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder="Einstellung suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ViewHeader title={tx("Einstellungen")} sub={tx("Änderungen gelten sofort")}>
+        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder={tx("Einstellung suchen …")} value={q} onChange={(e) => setQ(e.target.value)} />
       </ViewHeader>
       <Query.Provider value={q.trim().toLowerCase()}>
 
-      <Section title="Darstellung">
-        <Row label="Design">
+      <Section title={tx("Darstellung")}>
+        <Row label={tx("Sprache")} words={tx("sprache language englisch deutsch english german")}>
+          <LangSwitch />
+        </Row>
+        <Row label={tx("Design")}>
           <Seg<Theme>
-            label="Design"
+            label={tx("Design")}
             value={theme}
-            options={[["system", "System"], ["light", "Hell"], ["dark", "Dunkel"]]}
+            options={[["system", "System"], ["light", tx("Hell")], ["dark", tx("Dunkel")]]}
             onChange={(t) => useStore.getState().setTheme(t)}
           />
         </Row>
-        <Row label="Farbton" words="hintergrund papier kontrast mitternacht">
-          <Seg label="Farbton" value={p.tone} options={[["neutral", "Neutral"], ["warm", "Warm"], ["kontrast", "Kontrastreich"]]} onChange={(tone) => set({ tone })} />
+        <Row label={tx("Farbton")} words={tx("hintergrund papier kontrast mitternacht")}>
+          <Seg label={tx("Farbton")} value={p.tone} options={[["neutral", "Neutral"], ["warm", "Warm"], ["kontrast", tx("Kontrastreich")]]} onChange={(tone) => set({ tone })} />
         </Row>
-        <Row label="Akzentfarbe">
+        <Row label={tx("Akzentfarbe")}>
           {ACCENTS.map(([id, name]) => (
             <button key={id} className="swatch" data-accent={id} title={name} aria-label={name} aria-pressed={p.accent === id} onClick={() => set({ accent: id })} />
           ))}
         </Row>
-        <Row label="Dichte" help="Abstände in Seitenleiste und Listen" words="kompakt luftig platz">
-          <Seg label="Dichte" value={p.density} options={[["kompakt", "Kompakt"], ["normal", "Normal"], ["luftig", "Luftig"]]} onChange={(density) => set({ density })} />
+        <Row label={tx("Dichte")} help={tx("Abstände in Seitenleiste und Listen")} words={tx("kompakt luftig platz")}>
+          <Seg label={tx("Dichte")} value={p.density} options={[["kompakt", tx("Kompakt")], ["normal", "Normal"], ["luftig", tx("Luftig")]]} onChange={(density) => set({ density })} />
         </Row>
-        <Row label="Animationen" words="bewegung übergänge">
-          <Switch label="Animationen" on={p.motion} onChange={(motion) => set({ motion })} />
+        <Row label={tx("Animationen")} words={tx("bewegung übergänge")}>
+          <Switch label={tx("Animationen")} on={p.motion} onChange={(motion) => set({ motion })} />
         </Row>
-        <Row label="Beim Start öffnen">
-          <Seg label="Beim Start öffnen" value={p.start} options={[["tabs", "Letzte Tabs"], ["heute", "Tagesnotiz"], ["start", "Startseite"]]} onChange={(start) => set({ start })} />
+        <Row label={tx("Beim Start öffnen")}>
+          <Seg label={tx("Beim Start öffnen")} value={p.start} options={[["tabs", tx("Letzte Tabs")], ["heute", tx("Tagesnotiz")], ["start", tx("Startseite")]]} onChange={(start) => set({ start })} />
         </Row>
       </Section>
 
-      <Section title="Seitenleiste">
+      <Section title={tx("Seitenleiste")}>
         {NAV.map(({ path, label, Icon }) => (
-          <Row key={path} label={label} words="seitenleiste ausblenden anzeigen">
+          <Row key={path} label={label} words={tx("seitenleiste ausblenden anzeigen")}>
             <Icon size={15} className="text-[var(--fg-muted)]" />
-            <Switch label={`${label} anzeigen`} on={!p.hidden.includes(path)} onChange={(on) => set({ hidden: on ? p.hidden.filter((h) => h !== path) : [...p.hidden, path] })} />
+            <Switch label={tx`${label} anzeigen`} on={!p.hidden.includes(path)} onChange={(on) => set({ hidden: on ? p.hidden.filter((h) => h !== path) : [...p.hidden, path] })} />
           </Row>
         ))}
       </Section>
 
-      <Section title="Schreiben">
-        <Row label="Schrift">
-          <Seg label="Schrift" value={p.font} options={[["system", "Standard"], ["serif", "Serif"], ["rund", "Rund"], ["mono", "Mono"]]} onChange={(font) => set({ font })} />
+      <Section title={tx("Schreiben")}>
+        <Row label={tx("Schrift")}>
+          <Seg label={tx("Schrift")} value={p.font} options={[["system", tx("Standard")], ["serif", "Serif"], ["rund", tx("Rund")], ["mono", "Mono"]]} onChange={(font) => set({ font })} />
         </Row>
-        <Row label="Schriftgröße">
-          <input type="range" aria-label="Schriftgröße" min={13} max={22} value={p.size} onChange={(e) => set({ size: Number(e.target.value) })} className="w-36 accent-[var(--accent)]" />
+        <Row label={tx("Schriftgröße")}>
+          <input type="range" aria-label={tx("Schriftgröße")} min={13} max={22} value={p.size} onChange={(e) => set({ size: Number(e.target.value) })} className="w-36 accent-[var(--accent)]" />
           <span className="pref-value">{p.size} px</span>
         </Row>
-        <Row label="Textbreite">
-          <Seg label="Textbreite" value={p.width} options={[["schmal", "Schmal"], ["normal", "Normal"], ["breit", "Breit"], ["voll", "Voll"]]} onChange={(width) => set({ width })} />
+        <Row label={tx("Textbreite")}>
+          <Seg label={tx("Textbreite")} value={p.width} options={[["schmal", tx("Schmal")], ["normal", "Normal"], ["breit", tx("Breit")], ["voll", tx("Voll")]]} onChange={(width) => set({ width })} />
         </Row>
-        <Row label="Zeilenabstand">
-          <Seg label="Zeilenabstand" value={p.leading} options={[["eng", "Eng"], ["normal", "Normal"], ["weit", "Weit"]]} onChange={(leading) => set({ leading })} />
+        <Row label={tx("Zeilenabstand")}>
+          <Seg label={tx("Zeilenabstand")} value={p.leading} options={[["eng", tx("Eng")], ["normal", "Normal"], ["weit", tx("Weit")]]} onChange={(leading) => set({ leading })} />
         </Row>
-        {!q && <p className="pref-sample">Die Ableitung beschreibt, wie schnell sich eine Funktion an einer Stelle ändert. Anschaulich ist sie die Steigung der Tangente in diesem Punkt.</p>}
-        <Row label="Rechtschreibprüfung" help="Unterstreicht Fehler in dem Absatz, in dem du gerade schreibst.">
-          <Switch label="Rechtschreibprüfung" on={p.spellcheck} onChange={(spellcheck) => set({ spellcheck })} />
+        {!q && <p className="pref-sample">{tx("Die Ableitung beschreibt, wie schnell sich eine Funktion an einer Stelle ändert. Anschaulich ist sie die Steigung der Tangente in diesem Punkt.")}</p>}
+        <Row label={tx("Rechtschreibprüfung")} help={tx("Unterstreicht Fehler in dem Absatz, in dem du gerade schreibst.")}>
+          <Switch label={tx("Rechtschreibprüfung")} on={p.spellcheck} onChange={(spellcheck) => set({ spellcheck })} />
         </Row>
-        <Row label="LaTeX-Kürzel" help={<>Macht beim Tippen aus <code>mk</code> eine Formel, aus <code>RR</code> ein ℝ, aus <code>@a</code> ein α …</>}>
-          <Switch label="LaTeX-Kürzel" on={p.snippets} onChange={(snippets) => set({ snippets })} />
+        <Row label={tx("LaTeX-Kürzel")} help={<>{tx("Macht beim Tippen aus")} <code>mk</code> {tx("eine Formel, aus")} <code>RR</code> {tx("ein ℝ, aus")} <code>@a</code> {tx("ein α …")}</>}>
+          <Switch label={tx("LaTeX-Kürzel")} on={p.snippets} onChange={(snippets) => set({ snippets })} />
         </Row>
-        <Row label="Eigene LaTeX-Befehle">
-          <button className="btn-ghost" onClick={() => void guard(openMacroFile)}>Bearbeiten</button>
+        <Row label={tx("Eigene LaTeX-Befehle")}>
+          <button className="btn-ghost" onClick={() => void guard(openMacroFile)}>{tx("Bearbeiten")}</button>
         </Row>
-        <Row label="Vorlage für Tagesnotizen">
-          <button className="btn-ghost" onClick={() => void openTemplate()}>Bearbeiten</button>
-        </Row>
-      </Section>
-
-      <Section title="Lernen & Erinnerungen">
-        <Row label="Karteikarten" help={`${Math.round(learn.retention * 100)} % Behaltensquote, ${learn.newPerDay} neue Karten pro Tag`}>
-          <button className="btn-ghost" onClick={() => setDialog("learn")}>Ändern …</button>
-        </Row>
-        <Row label="Erinnerungen" help={times.length ? times.join(", ") : "Aus"}>
-          <button className="btn-ghost" onClick={() => setDialog("remind")}>Ändern …</button>
+        <Row label={tx("Vorlage für Tagesnotizen")}>
+          <button className="btn-ghost" onClick={() => void openTemplate()}>{tx("Bearbeiten")}</button>
         </Row>
       </Section>
 
-      <Section title="Dateien">
-        <Row label="Vault" help={vault && shortPath(vault)}>
-          <button className="btn-ghost" onClick={() => void switchVault()}>Wechseln …</button>
+      <Section title={tx("Lernen & Erinnerungen")}>
+        <Row label={tx("Karteikarten")} help={tx`${Math.round(learn.retention * 100)} % Behaltensquote, ${learn.newPerDay} neue Karten pro Tag`}>
+          <button className="btn-ghost" onClick={() => setDialog("learn")}>{tx("Ändern …")}</button>
+        </Row>
+        <Row label={tx("Erinnerungen")} help={times.length ? times.join(", ") : tx("Aus")}>
+          <button className="btn-ghost" onClick={() => setDialog("remind")}>{tx("Ändern …")}</button>
+        </Row>
+      </Section>
+
+      <Section title={tx("Dateien")}>
+        <Row label={tx("Vault")} help={vault && shortPath(vault)}>
+          <button className="btn-ghost" onClick={() => void switchVault()}>{tx("Wechseln …")}</button>
         </Row>
         <Row
           label="Backup"
-          help={backup && `${shortPath(backup.home)} · ${backup.names[0] ? `zuletzt ${backupDate(backup.names[0]).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}` : "noch keins"}`}
+          help={backup && `${shortPath(backup.home)} · ${backup.names[0] ? tx`zuletzt ${backupDate(backup.names[0]).toLocaleString(LOCALE, { dateStyle: "medium", timeStyle: "short" })}` : tx("noch keins")}`}
         >
-          <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:backup")}>Öffnen</button>
+          <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:backup")}>{tx("Öffnen")}</button>
         </Row>
-        <Row label="iPad-Ordner" help={ipad ? shortPath(ipad) : "Noch nicht eingerichtet"}>
-          <button className="btn-ghost" onClick={() => void guard(async () => (await chooseIpadFolder()) && setIpad(await api.ipadFolder()))}>Wählen …</button>
+        <Row label={tx("iPad-Ordner")} help={ipad ? shortPath(ipad) : tx("Noch nicht eingerichtet")}>
+          <button className="btn-ghost" onClick={() => void guard(async () => (await chooseIpadFolder()) && setIpad(await api.ipadFolder()))}>{tx("Wählen …")}</button>
         </Row>
       </Section>
 
       <Section title="Python">
-        <Row label="Python für Codeblöcke" help={python && (python.path ? `${shortPath(python.path)}${python.chosen ? "" : " (automatisch gefunden)"}` : "Kein Python gefunden")}>
-          {python?.chosen && <button className="btn-ghost" onClick={() => void setPy(null)}>Automatisch</button>}
-          <button className="btn-ghost" onClick={() => void pickPython()}>Wählen …</button>
+        <Row label={tx("Python für Codeblöcke")} help={python && (python.path ? `${shortPath(python.path)}${python.chosen ? "" : tx(" (automatisch gefunden)")}` : tx("Kein Python gefunden"))}>
+          {python?.chosen && <button className="btn-ghost" onClick={() => void setPy(null)}>{tx("Automatisch")}</button>}
+          <button className="btn-ghost" onClick={() => void pickPython()}>{tx("Wählen …")}</button>
         </Row>
       </Section>
 
-      <Section title="Hilfe">
-        <Row label="Tipps anzeigen" help="Kurze Hinweise, wenn du etwas zum ersten Mal öffnest, und der Tipp auf der Startseite">
-          <Switch label="Tipps anzeigen" on={p.tips} onChange={(tips) => set({ tips })} />
+      <Section title={tx("Hilfe")}>
+        <Row label={tx("Tipps anzeigen")} help={tx("Kurze Hinweise, wenn du etwas zum ersten Mal öffnest, und der Tipp auf der Startseite")}>
+          <Switch label={tx("Tipps anzeigen")} on={p.tips} onChange={(tips) => set({ tips })} />
         </Row>
-        <Row label="Hinweise noch einmal zeigen" words="tipps zurücksetzen">
-          <button className="btn-ghost" onClick={() => (resetTips(), useStore.getState().notify("Die Hinweise erscheinen wieder"))}>Zurücksetzen</button>
+        <Row label={tx("Hinweise noch einmal zeigen")} words={tx("tipps zurücksetzen")}>
+          <button className="btn-ghost" onClick={() => (resetTips(), useStore.getState().notify(tx("Die Hinweise erscheinen wieder")))}>{tx("Zurücksetzen")}</button>
         </Row>
-        <Row label="Funktionen und Tastenkürzel" words="hilfe anleitung shortcuts">
-          <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:hilfe")}>Öffnen</button>
+        <Row label={tx("Funktionen und Tastenkürzel")} words={tx("hilfe anleitung shortcuts")}>
+          <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:hilfe")}>{tx("Öffnen")}</button>
         </Row>
       </Section>
       </Query.Provider>
@@ -256,7 +262,7 @@ export function SettingsView() {
             useStore.getState().setTheme("system");
           }}
         >
-          Alles auf dieser Seite auf Standard zurücksetzen, außer Lernen, Dateien und Python
+          {tx("Alles auf dieser Seite auf Standard zurücksetzen, außer Lernen, Dateien und Python")}
         </button>
       )}
       {dialog === "learn" && <SettingsDialog onClose={() => setDialog(null)} />}

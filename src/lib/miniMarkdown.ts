@@ -57,6 +57,8 @@ export function inlineMd(s: string, opts: { cloze?: "hide" | "show" | "plain" } 
     parts.push(html);
     return `\u0000${parts.length - 1}\u0000`;
   };
+  const code = () => (s = s.replace(/`([^`]+)`/g, (_, m) => keep(`<code>${esc(m)}</code>`)));
+  if (opts.cloze === undefined) code(); // `{{…}}` in code is no gap
   if (opts.cloze !== undefined || s.includes("{{"))
     s = mapClozes(s, (c) =>
       keep(
@@ -69,7 +71,7 @@ export function inlineMd(s: string, opts: { cloze?: "hide" | "show" | "plain" } 
     );
   s = s.replace(/\$\$([^$]+)\$\$/g, (_, m) => keep(math(m, true)));
   s = s.replace(/\$([^$\n]+)\$/g, (_, m) => keep(math(m, false)));
-  s = s.replace(/`([^`]+)`/g, (_, m) => keep(`<code>${esc(m)}</code>`));
+  code();
   // Embedded images
   s = s.replace(/!\[\[([^\]|#]+)(?:#([^\]|]*))?(?:\|[^\]]*)?\]\]/g, (all, target, frag = "") => {
     const f = resolveTarget(useStore.getState().files, target);

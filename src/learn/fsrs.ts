@@ -1,3 +1,6 @@
+import { comma, tx } from "../lib/i18n";
+
+
 /**
  * FSRS-5 spaced repetition (the scheduler modern Anki uses), with Anki-style learning steps.
  * Grades: 1 = Nochmal, 2 = Schwer, 3 = Gut, 4 = Einfach.
@@ -164,13 +167,13 @@ export function schedule(prev: SrsState | undefined, g: Grade, now = Date.now(),
 /** "10 Min", "3 T", "2 Mon" … for the grade buttons. */
 export function formatIvl(ms: number) {
   const m = ms / MIN;
-  if (m < 60) return `${Math.max(1, Math.round(m))} Min`;
+  if (m < 60) return tx`${Math.max(1, Math.round(m))} Min`;
   const h = m / 60;
-  if (h < 20) return `${Math.round(h)} Std`;
+  if (h < 20) return tx`${Math.round(h)} Std`;
   const d = ms / DAY;
-  if (d < 30) return `${Math.max(1, Math.round(d))} T`;
-  if (d < 365) return `${Math.round(d / 30)} Mon`;
-  return `${(d / 365).toFixed(1).replace(".", ",")} J`;
+  if (d < 30) return tx`${Math.max(1, Math.round(d))} T`;
+  if (d < 365) return tx`${Math.round(d / 30)} Mon`;
+  return tx`${comma((d / 365).toFixed(1))} J`;
 }
 
 /** What pressing "Gut" every time does to a new card: the first few intervals. */

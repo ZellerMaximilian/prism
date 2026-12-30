@@ -13,6 +13,7 @@ import { TableWidget } from "./tableWidget";
 import { iconOf } from "../lib/icons";
 import { editMasks, masksHtml, parsePictureFrag, pictureFrag } from "../lib/occlusion";
 import { findClozes } from "../lib/miniMarkdown";
+import { tx } from "../lib/i18n";
 
 /** Dispatch to re-render decorations (e.g. after the file list changed). */
 export const refreshDecorations = StateEffect.define<null>();
@@ -120,7 +121,7 @@ function coverEmbed(view: EditorView, el: HTMLElement, src: string) {
     masks,
     save(next) {
       // The note may have been edited meanwhile.
-      if (view.state.sliceDoc(from, from + raw.length) !== raw) throw new Error("Die Notiz wurde geändert, bitte noch einmal abdecken");
+      if (view.state.sliceDoc(from, from + raw.length) !== raw) throw new Error(tx("Die Notiz wurde geändert, bitte noch einmal abdecken"));
       const frag = pictureFrag(page, next);
       view.dispatch({ changes: { from, to: from + raw.length, insert: `![[${link.target}${frag && "#" + frag}${link.alias && "|" + link.alias}]]` } });
     },
@@ -152,7 +153,7 @@ class ImageWidget extends WidgetType {
       wrap.insertAdjacentHTML("beforeend", masksHtml(parsePictureFrag(this.frag)));
       const bar = document.createElement("span");
       bar.className = "cm-picture-bar";
-      bar.appendChild(pictureButton("Abdecken", "Teile abdecken und als Karteikarten lernen", () => coverEmbed(view, wrap, this.src)));
+      bar.appendChild(pictureButton(tx("Abdecken"), tx("Teile abdecken und als Karteikarten lernen"), () => coverEmbed(view, wrap, this.src)));
       wrap.appendChild(bar);
     }
     return wrap;
@@ -178,7 +179,7 @@ class DiagramWidget extends WidgetType {
   toDOM(view: EditorView) {
     const el = document.createElement("span");
     el.className = "cm-image cm-diagram";
-    el.textContent = "Zeichne Diagramm …";
+    el.textContent = tx("Zeichne Diagramm …");
     const img = document.createElement("img");
     img.draggable = false;
     img.alt = this.path;
@@ -186,11 +187,11 @@ class DiagramWidget extends WidgetType {
     const bar = document.createElement("span");
     bar.className = "cm-picture-bar";
     bar.append(
-      pictureButton("Abdecken", "Teile abdecken und als Karteikarten lernen", () => coverEmbed(view, el, img.src)),
-      pictureButton("Öffnen", "Groß anzeigen", () => useStore.getState().openFile(this.path, { pane: "other" })),
+      pictureButton(tx("Abdecken"), tx("Teile abdecken und als Karteikarten lernen"), () => coverEmbed(view, el, img.src)),
+      pictureButton(tx("Öffnen"), tx("Groß anzeigen"), () => useStore.getState().openFile(this.path, { pane: "other" })),
     );
     this.stop = watchDiagram(this.path, p.page || 0, (d, error) => {
-      if (!d) el.textContent = `Diagramm kann nicht angezeigt werden: ${error}`;
+      if (!d) el.textContent = tx`Diagramm kann nicht angezeigt werden: ${error}`;
       else {
         img.src = d.src;
         img.width = Math.round(this.width || d.w);
@@ -516,7 +517,7 @@ function build(state: EditorState): DecorationSet {
     if (sep && sep.index !== undefined && plain(l.from + sep.index + 1) && !/^\s*(```|\|)/.test(t)) {
       out.push(line("cm-card").range(l.from));
       const from = l.from + sep.index + 1;
-      out.push(mark(`cm-card-sep ${sep[1] === ";;" ? "both" : ""}`, { title: sep[1] === ";;" ? "Karteikarte (beide Richtungen)" : "Karteikarte" }).range(from, from + 2));
+      out.push(mark(`cm-card-sep ${sep[1] === ";;" ? "both" : ""}`, { title: sep[1] === ";;" ? tx("Karteikarte (beide Richtungen)") : tx("Karteikarte") }).range(from, from + 2));
     }
     for (const c of findClozes(t)) {
       const from = l.from + c.start;

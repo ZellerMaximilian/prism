@@ -19,12 +19,13 @@ import { useGoals } from "../training/goals";
 import { startPlanned } from "../training/plan";
 import { useTraining } from "./training/useTraining";
 import { GoalBars, openPlan, PlanIcon } from "./training/Week";
+import { count, LOCALE, tx } from "../lib/i18n";
 
 const open = (path: string) => useStore.getState().openFile(path);
 
 const greeting = () => {
   const h = new Date().getHours();
-  return h < 5 ? "Noch wach?" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
+  return h < 5 ? tx("Noch wach?") : h < 11 ? tx("Guten Morgen") : h < 18 ? tx("Guten Tag") : tx("Guten Abend");
 };
 
 const SHOWN = 6;
@@ -54,21 +55,21 @@ export function StartView() {
   return (
     <div className="view start">
       <header>
-        <p className="start-date">{new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <p className="start-date">{new Date().toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })}</p>
         <h1>{greeting()}</h1>
       </header>
 
       <div className="start-actions">
-        <Action Icon={FilePlus2} label="Neue Notiz" keys="⌘N" run={() => newNote()} />
-        <Action Icon={CalendarDays} label="Tagesnotiz" keys="⌘D" run={openDaily} />
-        <Action Icon={Search} label="Suchen" keys="⌘K" run={() => useStore.getState().set({ paletteOpen: true })} />
-        <Action Icon={FileUp} label="PDF importieren" run={() => importPdfs()} />
+        <Action Icon={FilePlus2} label={tx("Neue Notiz")} keys="⌘N" run={() => newNote()} />
+        <Action Icon={CalendarDays} label={tx("Tagesnotiz")} keys="⌘D" run={openDaily} />
+        <Action Icon={Search} label={tx("Suchen")} keys="⌘K" run={() => useStore.getState().set({ paletteOpen: true })} />
+        <Action Icon={FileUp} label={tx("PDF importieren")} run={() => importPdfs()} />
       </div>
 
       {(due > 0 || coming.length > 0) && (
         <div className="start-learn">
           <div className="min-w-0 flex-1">
-            <b>{due ? `${due} ${due === 1 ? "Karte wartet" : "Karten warten"} auf dich` : "Für heute ist alles gelernt"}</b>
+            <b>{due ? tx`${count(due, "Karte wartet", "Karten warten")} auf dich` : tx("Für heute ist alles gelernt")}</b>
             <div className="start-exams">
               {coming.map((e) => (
                 <button key={e.id} className="exam-chip" onClick={() => open(e.deck && !e.deck.endsWith(".md") ? `prism:fach/${e.deck}` : "prism:lernen")}>
@@ -79,7 +80,7 @@ export function StartView() {
           </div>
           {due > 0 && (
             <button className="btn" onClick={() => open("prism:abfrage/")}>
-              <GraduationCap size={15} /> Lernen
+              <GraduationCap size={15} /> {tx("Lernen")}
             </button>
           )}
         </div>
@@ -89,14 +90,14 @@ export function StartView() {
 
       {!!urgent.length && (
         <section>
-          <h3 className="view-h">Heute fällig</h3>
+          <h3 className="view-h">{tx("Heute fällig")}</h3>
           {urgent.slice(0, 5).map(({ t, at }) => {
             const id = `${t.path}:${t.line}`;
             return <TaskRow key={id} t={t} at={at} now={Date.now()} remindAt={null} editing={editing === id} onEdit={(on) => setEditing(on ? id : null)} />;
           })}
           {urgent.length > 5 && (
             <button className="link-btn" onClick={() => open("prism:aufgaben")}>
-              Alle {urgent.length} ansehen
+              {tx("Alle")} {urgent.length} {tx("ansehen")}
             </button>
           )}
         </section>
@@ -104,7 +105,7 @@ export function StartView() {
 
       {!!recent.length && (
         <section>
-          <h3 className="view-h">Zuletzt geöffnet</h3>
+          <h3 className="view-h">{tx("Zuletzt geöffnet")}</h3>
           <div className="recent-grid">
             {recent.map(({ file, at }) => (
               <Recent key={file.path} file={file} at={at} icon={icons[file.path]} />
@@ -135,9 +136,9 @@ function TodayTraining() {
           <div key={i} className="start-plan">
             <PlanIcon title={e.title} size={16} />
             <b>{e.title}</b>
-            <span>heute geplant</span>
+            <span>{tx("heute geplant")}</span>
             <button className="btn sm" onClick={() => startPlanned(e)}>
-              Eintragen
+              {tx("Eintragen")}
             </button>
           </div>
         ))}
@@ -185,7 +186,7 @@ function TipCard() {
         </p>
       </div>
       <button className="btn-ghost sm" onClick={() => setN(n + 1)}>
-        Nächster Tipp <ArrowRight size={13} />
+        {tx("Nächster Tipp")} <ArrowRight size={13} />
       </button>
     </section>
   );

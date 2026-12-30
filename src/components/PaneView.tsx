@@ -10,6 +10,7 @@ import type { Tab } from "../store";
 import { DiagramView } from "../views/DiagramView";
 import { StartView } from "../views/Start";
 import { ViewHost, viewMeta } from "../views";
+import { tx } from "../lib/i18n";
 
 const OPENABLE = /\.(md|pdf|png|jpe?g|gif|webp|svg|drawio|dio)$/i;
 
@@ -58,7 +59,7 @@ function TabItem({
     >
       {emoji ? <span className="row-emoji">{emoji}</span> : <Icon size={13} className={t.kind === "pdf" ? "text-[var(--pdf)]" : ""} />}
       <span className="truncate">{label}</span>
-      <button className="tab-x" aria-label="Tab schließen" onMouseDown={(e) => e.stopPropagation()} onClick={() => st.closeTab(pane, t.id)}>
+      <button className="tab-x" aria-label={tx("Tab schließen")} onMouseDown={(e) => e.stopPropagation()} onClick={() => st.closeTab(pane, t.id)}>
         <X size={12} />
       </button>
     </div>
@@ -105,7 +106,7 @@ export function PaneView({ index }: { index: number }) {
     <section className={`pane ${focused ? "focused" : ""}`} onMouseDownCapture={() => st.focusPane(index)}>
       <div className="tabbar" data-tauri-drag-region style={{ paddingLeft: isFirst && !sidebarOpen ? 78 : 6 }}>
         {isFirst && !sidebarOpen && (
-          <button className="icon-btn" title="Seitenleiste einblenden (⌘⇧S)" onClick={() => st.set({ sidebarOpen: true })}>
+          <button className="icon-btn" title={tx("Seitenleiste einblenden (⌘⇧S)")} onClick={() => st.set({ sidebarOpen: true })}>
             <PanelLeftOpen size={16} />
           </button>
         )}
@@ -117,10 +118,10 @@ export function PaneView({ index }: { index: number }) {
         <div className="flex shrink-0 items-center gap-0.5 pr-1">
           {isLast && (
             <>
-              <button className={`icon-btn ${split ? "on" : ""}`} title="Geteilte Ansicht (⌘⇧D)" onClick={() => st.toggleSplit()}>
+              <button className={`icon-btn ${split ? "on" : ""}`} title={tx("Geteilte Ansicht (⌘⇧D)")} onClick={() => st.toggleSplit()}>
                 <Columns2 size={15} />
               </button>
-              <button className="icon-btn" title="Rechtes Panel (⌘⇧R)" onClick={() => st.set({ rightOpen: !rightOpen })}>
+              <button className="icon-btn" title={tx("Rechtes Panel (⌘⇧R)")} onClick={() => st.set({ rightOpen: !rightOpen })}>
                 {rightOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
               </button>
             </>
@@ -128,7 +129,7 @@ export function PaneView({ index }: { index: number }) {
         </div>
       </div>
       <div className="pane-body" ref={bodyRef} data-drop={`pane:${index}`}>
-        {zone && <div className={`drop-zone ${zone}`}>{zone === "split" ? "Rechts daneben öffnen" : "Hier öffnen"}</div>}
+        {zone && <div className={`drop-zone ${zone}`}>{zone === "split" ? tx("Rechts daneben öffnen") : tx("Hier öffnen")}</div>}
         {!tab && <StartView />}
         {tab?.kind === "note" && <NoteEditor key={tab.path} path={tab.path} pane={index} />}
         {tab?.kind === "view" && <ViewHost key={tab.path} path={tab.path} />}

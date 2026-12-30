@@ -3,6 +3,7 @@ import { languages } from "@codemirror/language-data";
 import { EditorState, Range, StateField } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { useStore } from "../store";
+import { tx } from "../lib/i18n";
 
 /**
  * Code blocks: ```python and ```sql run (see cells.ts), every other language is only coloured,
@@ -74,10 +75,10 @@ export const codeLanguages = [LanguageDescription.of({ name: "OCL", alias: ["ocl
 
 /** What the menu offers: [written after ```, shown]. Any other language CodeMirror knows works when typed. */
 const MENU: [string, string][] = [
-  ["python", "Python ▶ ausführbar"],
-  ["python static", "Python (nur anzeigen)"],
-  ["sql", "SQL ▶ ausführbar"],
-  ["sql static", "SQL (nur anzeigen)"],
+  ["python", tx("Python ▶ ausführbar")],
+  ["python static", tx("Python (nur anzeigen)")],
+  ["sql", tx("SQL ▶ ausführbar")],
+  ["sql static", tx("SQL (nur anzeigen)")],
   ["ocl", "OCL"],
   ["html", "HTML"],
   ["css", "CSS"],
@@ -95,7 +96,7 @@ const MENU: [string, string][] = [
   ["xml", "XML"],
   ["yaml", "YAML"],
   ["latex", "LaTeX"],
-  ["", "Nur Text"],
+  ["", tx("Nur Text")],
 ];
 
 const canonical = (info: string) => {
@@ -127,7 +128,7 @@ class CodeBar extends WidgetType {
       return n;
     };
     const sel = document.createElement("select");
-    sel.title = "Sprache wählen";
+    sel.title = tx("Sprache wählen");
     const cur = canonical(this.info);
     const menu = MENU.some(([v]) => v === cur)
       ? MENU
@@ -140,8 +141,8 @@ class CodeBar extends WidgetType {
       view.focus();
     });
     const copy = document.createElement("button");
-    copy.textContent = "Kopieren";
-    copy.title = "Code kopieren";
+    copy.textContent = tx("Kopieren");
+    copy.title = tx("Code kopieren");
     copy.addEventListener("click", (e) => {
       e.preventDefault();
       const n = block();
@@ -152,7 +153,7 @@ class CodeBar extends WidgetType {
       const closed = last.number > first.number && /^\s*(`{3,}|~{3,})\s*$/.test(last.text);
       const to = closed ? last.from - 1 : last.to;
       void navigator.clipboard.writeText(first.to + 1 <= to ? doc.sliceString(first.to + 1, to) : "");
-      useStore.getState().notify("Code kopiert");
+      useStore.getState().notify(tx("Code kopiert"));
     });
     bar.append(sel, copy);
     return bar;

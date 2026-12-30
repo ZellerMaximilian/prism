@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EMOJI } from "../lib/emoji";
+import { tx } from "../lib/i18n";
 
 const RECENT = "prism.recentEmoji";
 const loadRecent = (): string[] => {
@@ -44,13 +45,13 @@ export function EmojiPicker({ x, y, current, onPick, onClose }: { x: number; y: 
 
   const groups = useMemo(() => {
     const typed = firstEmoji(q);
-    if (typed) return [{ name: "Eingegeben", list: [typed] }];
+    if (typed) return [{ name: tx("Eingegeben"), list: [typed] }];
     const query = q.trim().toLowerCase();
     if (query) {
       const all = EMOJI.flatMap((g) => g.items.map((i) => ({ ...i, group: g.name.toLowerCase() })));
-      return [{ name: "Treffer", list: all.filter((i) => i.keys.includes(query) || i.group.includes(query)).map((i) => i.e) }];
+      return [{ name: tx("Treffer"), list: all.filter((i) => i.keys.includes(query) || i.group.includes(query)).map((i) => i.e) }];
     }
-    return [...(recent.length ? [{ name: "Zuletzt", list: recent }] : []), ...EMOJI.map((g) => ({ name: g.name, list: g.items.map((i) => i.e) }))];
+    return [...(recent.length ? [{ name: tx("Zuletzt"), list: recent }] : []), ...EMOJI.map((g) => ({ name: g.name, list: g.items.map((i) => i.e) }))];
   }, [q, recent]);
 
   const random = () => {
@@ -59,22 +60,22 @@ export function EmojiPicker({ x, y, current, onPick, onClose }: { x: number; y: 
   };
 
   return (
-    <div ref={ref} className="emoji-picker" style={{ left: pos.x, top: pos.y }} role="dialog" aria-label="Icon wählen">
+    <div ref={ref} className="emoji-picker" style={{ left: pos.x, top: pos.y }} role="dialog" aria-label={tx("Icon wählen")}>
       <div className="emoji-top">
         <input
           className="inp"
           autoFocus
-          placeholder="Suchen oder Emoji einfügen …"
+          placeholder={tx("Suchen oder Emoji einfügen …")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && groups[0]?.list[0] && pick(groups[0].list[0])}
         />
-        <button className="btn-ghost sm" onClick={random} title="Zufälliges Icon">
+        <button className="btn-ghost sm" onClick={random} title={tx("Zufälliges Icon")}>
           🎲
         </button>
         {current && (
           <button className="btn-ghost sm" onClick={() => pick(null)}>
-            Entfernen
+            {tx("Entfernen")}
           </button>
         )}
       </div>
@@ -89,7 +90,7 @@ export function EmojiPicker({ x, y, current, onPick, onClose }: { x: number; y: 
                 </button>
               ))}
             </div>
-            {!g.list.length && <div className="emoji-empty">Nichts gefunden. Mit ⌃⌘Leertaste öffnest du die Emoji-Auswahl von macOS.</div>}
+            {!g.list.length && <div className="emoji-empty">{tx("Nichts gefunden. Mit ⌃⌘Leertaste öffnest du die Emoji-Auswahl von macOS.")}</div>}
           </div>
         ))}
       </div>

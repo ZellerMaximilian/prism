@@ -8,10 +8,11 @@ import { Md, openAt, useVault, ViewHeader } from "./common";
 import { PlanEntry, startPlanned } from "../training/plan";
 import { useTraining } from "./training/useTraining";
 import { openPlan, PlanIcon } from "./training/Week";
-import { addTask, dueAt, INBOX, parseQuick, reminders, setDue, taskLabel } from "../lib/deadlines";
+import { addTask, dueAt, inbox, parseQuick, reminders, setDue, taskLabel } from "../lib/deadlines";
 import { isoDate } from "../lib/noteEdit";
 import { Exam, useLearnSettings } from "../learn/settings";
 import { testNotification, useReminderPrefs } from "../lib/reminderService";
+import { LOCALE, tx } from "../lib/i18n";
 
 const DAY = 86_400_000;
 
@@ -36,11 +37,11 @@ async function toggleTask(t: Task) {
 }
 
 const KINDS = [
-  { tag: "hausaufgabe", label: "Hausaufgabe" },
-  { tag: "abgabe", label: "Abgabe" },
-  { tag: "arbeit", label: "Arbeit" },
-  { tag: "lernen", label: "Lernen" },
-  { tag: "privat", label: "Privat" },
+  { tag: tx("Hausaufgabe").toLowerCase(), label: tx("Hausaufgabe") },
+  { tag: tx("Abgabe").toLowerCase(), label: tx("Abgabe") },
+  { tag: tx("Arbeit").toLowerCase(), label: tx("Arbeit") },
+  { tag: tx("Lernen").toLowerCase(), label: tx("Lernen") },
+  { tag: tx("Privat").toLowerCase(), label: tx("Privat") },
 ];
 
 type Item = { kind: "task"; t: Task; at: number | null } | { kind: "exam"; e: Exam; at: number } | { kind: "training"; p: PlanEntry; date: string; at: number };
@@ -53,16 +54,16 @@ function countdown(at: number, hasTime: boolean, now = Date.now()) {
   const day = new Date(at);
   day.setHours(12, 0, 0, 0);
   const days = Math.round((day.getTime() - today.getTime()) / DAY);
-  const time = hasTime ? new Date(at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) : "";
+  const time = hasTime ? new Date(at).toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" }) : "";
   if (d < 0) {
-    if (days === 0) return hasTime ? `seit ${time}` : "heute";
-    return `seit ${-days} T`;
+    if (days === 0) return hasTime ? tx`seit ${time}` : tx("heute");
+    return tx`seit ${-days} T`;
   }
-  if (hasTime && d < 3 * 3_600_000) return `in ${d < 3_600_000 ? Math.max(1, Math.round(d / 60_000)) + " Min" : Math.round(d / 3_600_000) + " Std"}`;
-  if (days === 0) return hasTime ? `heute ${time}` : "heute";
-  if (days === 1) return `morgen${time ? " " + time : ""}`;
-  if (days < 7) return `${new Date(at).toLocaleDateString("de-DE", { weekday: "long" })}${time ? " " + time : ""}`;
-  return `${new Date(at).toLocaleDateString("de-DE", { day: "numeric", month: "short" })}${time ? " " + time : ""} · in ${days} T`;
+  if (hasTime && d < 3 * 3_600_000) return `in ${d < 3_600_000 ? Math.max(1, Math.round(d / 60_000)) + tx(" Min") : Math.round(d / 3_600_000) + tx(" Std")}`;
+  if (days === 0) return hasTime ? tx`heute ${time}` : tx("heute");
+  if (days === 1) return tx`morgen${time ? " " + time : ""}`;
+  if (days < 7) return `${new Date(at).toLocaleDateString(LOCALE, { weekday: "long" })}${time ? " " + time : ""}`;
+  return tx`${new Date(at).toLocaleDateString(LOCALE, { day: "numeric", month: "short" })}${time ? " " + time : ""} · in ${days} T`;
 }
 
 export function TasksView() {
@@ -112,27 +113,27 @@ export function TasksView() {
     const dateOf = (i: Item) => (i.kind === "exam" ? i.e.date : i.kind === "training" ? i.date : i.t.due);
     const open = (i: Item) => i.kind !== "task" || !i.t.done;
     const g: [string, Item[]][] = [
-      ["Überfällig", items.filter((i) => open(i) && i.at != null && (dateOf(i)! < today || (i.kind === "task" && i.t.time && i.at < now)))],
-      ["Heute", items.filter((i) => open(i) && dateOf(i) === today && !(i.kind === "task" && i.t.time && i.at! < now))],
-      ["Morgen", items.filter((i) => open(i) && dateOf(i) === tomorrow)],
-      ["Diese Woche", items.filter((i) => open(i) && dateOf(i) && dateOf(i)! > tomorrow && dateOf(i)! <= week)],
-      ["Später", items.filter((i) => open(i) && dateOf(i) && dateOf(i)! > week)],
-      ["Ohne Datum", items.filter((i) => open(i) && !dateOf(i))],
-      ["Erledigt", items.filter((i) => !open(i))],
+      [tx("Überfällig"), items.filter((i) => open(i) && i.at != null && (dateOf(i)! < today || (i.kind === "task" && i.t.time && i.at < now)))],
+      [tx("Heute"), items.filter((i) => open(i) && dateOf(i) === today && !(i.kind === "task" && i.t.time && i.at! < now))],
+      [tx("Morgen"), items.filter((i) => open(i) && dateOf(i) === tomorrow)],
+      [tx("Diese Woche"), items.filter((i) => open(i) && dateOf(i) && dateOf(i)! > tomorrow && dateOf(i)! <= week)],
+      [tx("Später"), items.filter((i) => open(i) && dateOf(i) && dateOf(i)! > week)],
+      [tx("Ohne Datum"), items.filter((i) => open(i) && !dateOf(i))],
+      [tx("Erledigt"), items.filter((i) => !open(i))],
     ];
     for (const [, l] of g) l.sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity));
     return g.filter(([, l]) => l.length);
   }, [tasks, exams, plan, all, showDone, q, kind, today, tomorrow, week, now]);
 
-  if (!loaded) return <div className="view">Lade Aufgaben …</div>;
+  if (!loaded) return <div className="view">{tx("Lade Aufgaben …")}</div>;
   const openCount = tasks.filter((t) => !t.done).length;
-  const late = groups.find(([n]) => n === "Überfällig")?.[1].length ?? 0;
+  const late = groups.find(([n]) => n === tx("Überfällig"))?.[1].length ?? 0;
 
   return (
     <div className="view">
-      <ViewHeader title="Aufgaben" sub={`${openCount} offen${late ? ` · ${late} überfällig` : ""} · aus allen Notizen`}>
-        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder="Filtern …" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn-ghost" title="Erinnerungen einstellen" onClick={() => setBells(true)}>
+      <ViewHeader title={tx("Aufgaben")} sub={tx`${openCount} offen${late ? tx` · ${late} überfällig` : ""} · aus allen Notizen`}>
+        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder={tx("Filtern …")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn-ghost" title={tx("Erinnerungen einstellen")} onClick={() => setBells(true)}>
           <Bell size={15} />
         </button>
       </ViewHeader>
@@ -141,15 +142,15 @@ export function TasksView() {
 
       <div className="chip-row">
         <button className={`chip ${!kind ? "on" : ""}`} onClick={() => setKind(null)}>
-          Alle
+          {tx("Alle")}
         </button>
-        {[...KINDS, { tag: "klausur", label: "Klausur" }, ...(plan.length ? [{ tag: "training", label: "Training" }] : [])].map((k) => (
+        {[...KINDS, { tag: "klausur", label: tx("Klausur") }, ...(plan.length ? [{ tag: "training", label: "Training" }] : [])].map((k) => (
           <button key={k.tag} className={`chip ${kind === k.tag ? "on" : ""}`} onClick={() => setKind(kind === k.tag ? null : k.tag)}>
             {k.label}
           </button>
         ))}
         <label className="ml-auto flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-          <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Erledigte
+          <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> {tx("Erledigte")}
         </label>
       </div>
 
@@ -157,14 +158,14 @@ export function TasksView() {
         <div className="hint-box">
           <CheckSquare size={18} />
           <div>
-            Nichts offen 🎉 Neue Aufgaben oben eintippen – z.B. „Übungsblatt 5 bis Freitag 14 Uhr“. In Notizen geht auch{" "}
+            {tx("Nichts offen 🎉 Neue Aufgaben oben eintippen – z.B. „Übungsblatt 5 bis Freitag 14 Uhr“. In Notizen geht auch")}{" "}
             <code>- [ ] Text 📅 {today} 14:00</code>.
           </div>
         </div>
       )}
       {groups.map(([name, list]) => (
         <section key={name} className="task-group">
-          <h3 className={`view-h ${name === "Überfällig" ? "text-[var(--pdf)]" : ""}`}>
+          <h3 className={`view-h ${name === tx("Überfällig") ? "text-[var(--pdf)]" : ""}`}>
             {name} <span className="text-[var(--fg-muted)]">{list.length}</span>
           </h3>
           {list.map((i) =>
@@ -177,7 +178,7 @@ export function TasksView() {
                   <b>Training:</b> {i.p.title}
                 </span>
                 <button className="task-src" onClick={() => startPlanned(i.p)}>
-                  Eintragen
+                  {tx("Eintragen")}
                 </button>
               </div>
             ) : i.kind === "exam" ? (
@@ -186,11 +187,11 @@ export function TasksView() {
                   <GraduationCap size={16} />
                 </span>
                 <span className="task-text">
-                  <b>Klausur:</b> {i.e.name}
+                  <b>{tx("Klausur:")}</b> {i.e.name}
                 </span>
                 <span className={`due ${urgency(i.at, now)}`}>{countdown(i.at, !!i.e.time, now)}</span>
                 <button className="task-src" onClick={() => useStore.getState().openFile("prism:lernen")}>
-                  Lernen
+                  {tx("Lernen")}
                 </button>
               </div>
             ) : (
@@ -228,18 +229,18 @@ export function TaskRow({ t, at, now, remindAt, editing, onEdit }: { t: Task; at
             setTimeout(() => void toggleTask(t), 380);
           } else void toggleTask(t);
         }}
-        aria-label="Erledigt umschalten"
+        aria-label={tx("Erledigt umschalten")}
       >
         <span className={`cbx ${t.done || checking ? "on" : ""}`}>{(t.done || checking) && <Check size={12} strokeWidth={3} />}</span>
       </button>
       <Md className="task-text" block={false} text={label} />
       {remindAt && !t.done && (
-        <span className="task-bell" title={`Erinnerung ${new Date(remindAt).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}>
+        <span className="task-bell" title={tx`Erinnerung ${new Date(remindAt).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`}>
           <BellRing size={12} />
         </span>
       )}
       <span className="relative">
-        <button className={`due ${t.done ? "" : urgency(at, now)} ${t.due ? "" : "empty"}`} onClick={() => onEdit(!editing)} title="Termin ändern">
+        <button className={`due ${t.done ? "" : urgency(at, now)} ${t.due ? "" : "empty"}`} onClick={() => onEdit(!editing)} title={tx("Termin ändern")}>
           {at != null ? countdown(at, !!t.time, now) : <CalendarClock size={13} />}
         </button>
         {editing && <DuePopover t={t} onClose={() => onEdit(false)} />}
@@ -272,13 +273,13 @@ function DuePopover({ t, onClose }: { t: Task; onClose(): void }) {
         <input className="inp" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
       </div>
       <div className="due-quick">
-        <button onClick={() => apply(plus(0), time || null)}>Heute</button>
-        <button onClick={() => apply(plus(1), time || null)}>Morgen</button>
-        <button onClick={() => apply(plus(7), time || null)}>+1 Woche</button>
-        {t.due && <button onClick={() => apply(null, null)}>Entfernen</button>}
+        <button onClick={() => apply(plus(0), time || null)}>{tx("Heute")}</button>
+        <button onClick={() => apply(plus(1), time || null)}>{tx("Morgen")}</button>
+        <button onClick={() => apply(plus(7), time || null)}>{tx("+1 Woche")}</button>
+        {t.due && <button onClick={() => apply(null, null)}>{tx("Entfernen")}</button>}
       </div>
       <button className="btn sm w-full justify-center" onClick={() => apply(date, time || null)}>
-        Übernehmen
+        {tx("Übernehmen")}
       </button>
     </div>
   );
@@ -295,13 +296,13 @@ function QuickAdd() {
     await addTask(parsed.text, parsed.date, parsed.time, tag);
     setText("");
     setBusy(false);
-    useStore.getState().notify(`Aufgabe in „${stem(INBOX)}“ eingetragen`);
+    useStore.getState().notify(tx`Aufgabe in „${stem(inbox())}“ eingetragen`);
   };
   return (
     <div className="quick-add">
       <Plus size={16} className="text-[var(--fg-muted)]" />
       <input
-        placeholder="Neue Aufgabe … z.B. „Blatt 5 abgeben bis Freitag 14 Uhr“"
+        placeholder={tx("Neue Aufgabe … z.B. „Blatt 5 abgeben bis Freitag 14 Uhr“")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && !busy && void submit()}
@@ -311,8 +312,8 @@ function QuickAdd() {
           <CalendarClock size={12} /> {countdown(dueAt(parsed.date, parsed.time), !!parsed.time)}
         </span>
       )}
-      <select className="qa-kind" value={tag ?? ""} onChange={(e) => setTag(e.target.value || null)} title="Art">
-        <option value="">Art …</option>
+      <select className="qa-kind" value={tag ?? ""} onChange={(e) => setTag(e.target.value || null)} title={tx("Art")}>
+        <option value="">{tx("Art …")}</option>
         {KINDS.map((k) => (
           <option key={k.tag} value={k.tag}>
             {k.label}
@@ -320,7 +321,7 @@ function QuickAdd() {
         ))}
       </select>
       <button className="btn sm" disabled={!parsed.text || busy} onClick={() => void submit()}>
-        Hinzufügen
+        {tx("Hinzufügen")}
       </button>
     </div>
   );
@@ -334,56 +335,55 @@ export function ReminderDialog({ onClose }: { onClose(): void }) {
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal narrow" onKeyDown={(e) => e.key === "Escape" && onClose()}>
         <div className="modal-head">
-          <h2>Erinnerungen</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <h2>{tx("Erinnerungen")}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
         <div className="set-grid">
-          <label>Am Vortag</label>
+          <label>{tx("Am Vortag")}</label>
           <div className="flex items-center gap-2">
             <input type="checkbox" checked={p.dayBefore != null} onChange={() => toggle("dayBefore", 18)} />
             <input className="inp w-16" type="number" min={0} max={23} disabled={p.dayBefore == null} value={p.dayBefore ?? 18} onChange={(e) => setP({ ...p, dayBefore: Number(e.target.value) })} />
-            <span className="text-xs text-[var(--fg-muted)]">Uhr</span>
+            <span className="text-xs text-[var(--fg-muted)]">{tx("Uhr")}</span>
           </div>
-          <label>Am Tag selbst</label>
+          <label>{tx("Am Tag selbst")}</label>
           <div className="flex items-center gap-2">
             <input type="checkbox" checked={p.morning != null} onChange={() => toggle("morning", 8)} />
             <input className="inp w-16" type="number" min={0} max={23} disabled={p.morning == null} value={p.morning ?? 8} onChange={(e) => setP({ ...p, morning: Number(e.target.value) })} />
-            <span className="text-xs text-[var(--fg-muted)]">Uhr (bei Terminen ohne Uhrzeit)</span>
+            <span className="text-xs text-[var(--fg-muted)]">{tx("Uhr (bei Terminen ohne Uhrzeit)")}</span>
           </div>
-          <label>Vor Terminen mit Uhrzeit</label>
+          <label>{tx("Vor Terminen mit Uhrzeit")}</label>
           <div className="flex items-center gap-2">
             <input type="checkbox" checked={p.minutesBefore != null} onChange={() => toggle("minutesBefore", 60)} />
             <input className="inp w-16" type="number" min={1} disabled={p.minutesBefore == null} value={p.minutesBefore ?? 60} onChange={(e) => setP({ ...p, minutesBefore: Number(e.target.value) })} />
-            <span className="text-xs text-[var(--fg-muted)]">Minuten vorher</span>
+            <span className="text-xs text-[var(--fg-muted)]">{tx("Minuten vorher")}</span>
           </div>
-          <label>Mitteilungen</label>
+          <label>{tx("Mitteilungen")}</label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={p.system} onChange={(e) => setP({ ...p, system: e.target.checked })} /> auch als macOS-Mitteilung
+            <input type="checkbox" checked={p.system} onChange={(e) => setP({ ...p, system: e.target.checked })} /> {tx("auch als macOS-Mitteilung")}
           </label>
         </div>
         <p className="set-help">
-          Eigene Erinnerung für eine Aufgabe: <code>⏰ 1d</code> (1 Tag vorher), <code>⏰ 2h</code>, <code>⏰ 30m</code> oder <code>⏰ 2026-12-14 18:00</code>.
-          Erinnerungen kommen, solange Prism läuft; verpasste der letzten 12 Stunden beim nächsten Start.
+          {tx("Eigene Erinnerung für eine Aufgabe:")} <code>⏰ 1d</code> {tx("(1 Tag vorher),")} <code>⏰ 2h</code>, <code>⏰ 30m</code> {tx("oder")} <code>⏰ 2026-12-14 18:00</code>{tx(". Erinnerungen kommen, solange Prism läuft; verpasste der letzten 12 Stunden beim nächsten Start.")}
         </p>
         <div className="modal-foot">
           <button className="btn-ghost" onClick={() => void testNotification()}>
-            Test-Mitteilung
+            {tx("Test-Mitteilung")}
           </button>
           <span />
           <button className="btn-ghost" onClick={onClose}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button
             className="btn primary"
             onClick={() => {
               void useReminderPrefs.getState().save(p);
-              useStore.getState().notify("Erinnerungen gespeichert");
+              useStore.getState().notify(tx("Erinnerungen gespeichert"));
               onClose();
             }}
           >
-            Speichern
+            {tx("Speichern")}
           </button>
         </div>
       </div>

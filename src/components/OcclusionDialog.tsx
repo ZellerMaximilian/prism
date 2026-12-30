@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Mask, useOcclusionDialog } from "../lib/occlusion";
 import { useStore } from "../store";
+import { count, tx, txErr } from "../lib/i18n";
 
 /** Smaller than this (thousandths) is a click, not a cover. */
 const MIN = 8;
@@ -22,7 +23,7 @@ function Editor({ src, masks: initial, save }: { src: string; masks: Mask[]; sav
     try {
       await save(masks);
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
     }
   };
 
@@ -71,19 +72,19 @@ function Editor({ src, masks: initial, save }: { src: string; masks: Mask[]; sav
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="modal occ-modal">
         <div className="modal-head">
-          <h2>Abdeck-Karten</h2>
-          <button className="icon-btn" onClick={close} aria-label="Schließen">
+          <h2>{tx("Abdeck-Karten")}</h2>
+          <button className="icon-btn" onClick={close} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
-        <p className="set-help">Zieh Rechtecke über alles, was du abfragen willst. Jedes Rechteck wird eine Karteikarte.</p>
+        <p className="set-help">{tx("Zieh Rechtecke über alles, was du abfragen willst. Jedes Rechteck wird eine Karteikarte.")}</p>
         <div className="occ-stage">
           <div ref={area} className="occ drawing" onMouseDown={draw}>
             <img src={src} alt="" draggable={false} />
             {masks.map((m, i) => (
               <div key={i} className="occ-box cover" style={pos(m)}>
                 {i + 1}
-                <button title="Abdeckung entfernen" onMouseDown={(e) => e.stopPropagation()} onClick={() => setMasks(masks.filter((_, k) => k !== i))}>
+                <button title={tx("Abdeckung entfernen")} onMouseDown={(e) => e.stopPropagation()} onClick={() => setMasks(masks.filter((_, k) => k !== i))}>
                   <X size={11} />
                 </button>
               </div>
@@ -94,10 +95,10 @@ function Editor({ src, masks: initial, save }: { src: string; masks: Mask[]; sav
         <div className="modal-foot">
           <span />
           <button className="btn-ghost" onClick={close}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button className="btn" onClick={() => void done()}>
-            {masks.length === 1 ? "1 Karte" : `${masks.length} Karten`} speichern
+            {tx`${count(masks.length, "Karte", "Karten")} speichern`}
           </button>
         </div>
       </div>

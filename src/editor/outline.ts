@@ -2,6 +2,7 @@ import { EditorSelection, EditorState, Prec, Range, StateField, Text, Transactio
 import { Decoration, DecorationSet, EditorView, keymap, WidgetType } from "@codemirror/view";
 import { codeFolding, foldEffect, foldedRanges, foldService, syntaxTree, unfoldEffect } from "@codemirror/language";
 import { completionStatus } from "@codemirror/autocomplete";
+import { tx } from "../lib/i18n";
 
 /**
  * Notion-style blocks on top of plain markdown indentation:
@@ -351,7 +352,7 @@ class HandleWidget extends WidgetType {
     const lineOf = () => view.state.doc.lineAt(view.posAtDOM(el)).number;
     const handle = document.createElement("span");
     handle.className = "cm-block-handle";
-    handle.title = "Ziehen zum Verschieben · Klick markiert den Block";
+    handle.title = tx("Ziehen zum Verschieben · Klick markiert den Block");
     handle.textContent = "⋮⋮";
     handle.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
@@ -364,7 +365,7 @@ class HandleWidget extends WidgetType {
     if (this.foldable) {
       const tog = document.createElement("span");
       tog.className = `cm-fold-toggle ${this.folded ? "folded" : ""}`;
-      tog.title = this.folded ? "Aufklappen (⌘↵)" : "Einklappen (⌘↵)";
+      tog.title = this.folded ? tx("Aufklappen (⌘↵)") : tx("Einklappen (⌘↵)");
       tog.addEventListener("mousedown", (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -473,7 +474,7 @@ export const outline = [
       const el = document.createElement("span");
       el.className = "cm-fold-more";
       el.textContent = "⋯";
-      el.title = "Eingeklappt – klicken zum Aufklappen";
+      el.title = tx("Eingeklappt – klicken zum Aufklappen");
       el.onclick = onclick;
       return el;
     },

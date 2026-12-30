@@ -4,6 +4,7 @@ import { registry } from "../editor/registry";
 import { useStore } from "../store";
 import { loadPdf } from "./pdfCache";
 import { quoteIntoNote } from "./annStore";
+import { tx, txErr } from "../lib/i18n";
 
 /** Draw just the marked area of a page, `width` pixels wide at most. */
 export async function areaCanvas(ann: Annotation, width: number, doc?: PDFDocumentProxy): Promise<HTMLCanvasElement | null> {
@@ -26,8 +27,8 @@ export async function areaCanvas(ann: Annotation, width: number, doc?: PDFDocume
 /** Store a picture in the vault; returns its path. */
 export async function saveCanvas(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
-  if (!blob) throw new Error("Das Bild konnte nicht gespeichert werden");
-  const img = await api.saveAttachment(new Uint8Array(await blob.arrayBuffer()), "png", "Ausschnitt");
+  if (!blob) throw new Error(tx("Das Bild konnte nicht gespeichert werden"));
+  const img = await api.saveAttachment(new Uint8Array(await blob.arrayBuffer()), "png", tx("Ausschnitt"));
   await useStore.getState().refreshTree();
   return img;
 }
@@ -39,6 +40,6 @@ export async function quoteArea(ann: Annotation) {
     const canvas = await areaCanvas(ann, 1400);
     if (canvas) quoteIntoNote(ann, await saveCanvas(canvas));
   } catch (e) {
-    useStore.getState().notify(String(e));
+    useStore.getState().notify(txErr(e));
   }
 }

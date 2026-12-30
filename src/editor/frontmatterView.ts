@@ -1,6 +1,7 @@
 import { EditorState, StateField } from "@codemirror/state";
 import { Decoration, DecorationSet, EditorView, WidgetType } from "@codemirror/view";
 import { parseFrontmatter } from "../lib/frontmatter";
+import { tx } from "../lib/i18n";
 
 /** Hides the frontmatter block; properties other than the icon stay visible as one quiet line. Cursor inside = raw text. */
 class PropsWidget extends WidgetType {
@@ -14,7 +15,7 @@ class PropsWidget extends WidgetType {
     const el = document.createElement("div");
     el.className = this.text ? "cm-props" : "cm-props empty";
     el.textContent = this.text;
-    if (this.text) el.title = "Klicken zum Bearbeiten";
+    if (this.text) el.title = tx("Klicken zum Bearbeiten");
     el.addEventListener("mousedown", (e) => {
       if (!this.text) return;
       e.preventDefault();

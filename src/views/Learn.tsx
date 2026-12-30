@@ -11,11 +11,12 @@ import { capFor, daysUntil, Exam, examFor, useLearnSettings } from "../learn/set
 import { examProgress } from "../learn/progress";
 import { ExamDialog, SettingsDialog } from "./LearnSettings";
 import { Md, openAt, PdfRefs, useVault, ViewHeader } from "./common";
+import { count, LOCALE, tx } from "../lib/i18n";
 
 const DAY = 86_400_000;
 /** Gaps and covered pictures show the answer where the question was. */
 const answersInPlace = (c: Card) => c.kind === "cloze" || c.kind === "image";
-const deckLabel = (deck: string) => (deck ? (deck.endsWith(".md") ? stem(deck) : baseName(deck)) : "Alle Karten");
+const deckLabel = (deck: string) => (deck ? (deck.endsWith(".md") ? stem(deck) : baseName(deck)) : tx("Alle Karten"));
 
 export function useLearnData() {
   const vault = useVault();
@@ -64,7 +65,7 @@ export function ReviewView({ deck }: { deck: string }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [card?.id]);
 
-  if (!loaded) return <div className="view">Lade Karten …</div>;
+  if (!loaded) return <div className="view">{tx("Lade Karten …")}</div>;
   const back = () => useStore.getState().openFile("prism:lernen", { replace: true });
 
   return (
@@ -83,28 +84,28 @@ export function ReviewView({ deck }: { deck: string }) {
     >
       <div className="review-top">
         <button className="btn-ghost" onClick={back}>
-          <ArrowLeft size={14} /> Übersicht
+          <ArrowLeft size={14} /> {tx("Übersicht")}
         </button>
         <span className="text-[var(--fg-muted)]">{deckLabel(deck)}</span>
         <div className="review-counts">
-          <span className="c-new" title="Neu">{queue.fresh.length}</span>
-          <span className="c-learn" title="Lernen">{queue.learning.length}</span>
-          <span className="c-due" title="Wiederholen">{queue.review.length}</span>
+          <span className="c-new" title={tx("Neu")}>{queue.fresh.length}</span>
+          <span className="c-learn" title={tx("Lernen")}>{queue.learning.length}</span>
+          <span className="c-due" title={tx("Wiederholen")}>{queue.review.length}</span>
         </div>
       </div>
 
       {!card ? (
         <div className="review-empty">
           <GraduationCap size={40} strokeWidth={1.4} />
-          <h2>{done ? "Geschafft für jetzt! 🎉" : "Nichts fällig"}</h2>
+          <h2>{done ? tx("Geschafft für jetzt! 🎉") : tx("Nichts fällig")}</h2>
           <p>
-            {done ? `${done} Karte${done === 1 ? "" : "n"} wiederholt. ` : ""}
+            {done ? tx`${count(done, "Karte", "Karten")} wiederholt. ` : ""}
             {waiting
-              ? `${waiting} Karte${waiting === 1 ? "" : "n"} kommen in ein paar Minuten wieder.`
-              : "Neue Karten schreibst du direkt in Notizen: „Frage :: Antwort“ oder Lücken mit {{…}}."}
+              ? tx`${count(waiting, "Karte", "Karten")} in ein paar Minuten noch einmal.`
+              : tx("Neue Karten schreibst du direkt in Notizen: „Frage :: Antwort“ oder Lücken mit {{…}}.")}
           </p>
           <button className="btn" onClick={back}>
-            Zur Übersicht
+            {tx("Zur Übersicht")}
           </button>
         </div>
       ) : (
@@ -119,7 +120,7 @@ export function ReviewView({ deck }: { deck: string }) {
                 const e = examFor(card.path, exams);
                 return e ? <span className="exam-chip">{e.name} · {fmtDays(daysUntil(e.date))}</span> : null;
               })()}
-              <button className="icon-btn sm" title="In Notiz bearbeiten" onClick={() => openAt(card.path, card.line, { pane: "other" })}>
+              <button className="icon-btn sm" title={tx("In Notiz bearbeiten")} onClick={() => openAt(card.path, card.line, { pane: "other" })}>
                 <FilePen size={13} />
               </button>
             </div>
@@ -135,7 +136,7 @@ export function ReviewView({ deck }: { deck: string }) {
           <div className="grade-bar">
             {!revealed ? (
               <button className="btn wide" onClick={() => setRevealed(true)}>
-                Antwort zeigen <kbd>Leertaste</kbd>
+                {tx("Antwort zeigen")} <kbd>{tx("Leertaste")}</kbd>
               </button>
             ) : (
               ([1, 2, 3, 4] as Grade[]).map((g) => {
@@ -143,7 +144,7 @@ export function ReviewView({ deck }: { deck: string }) {
                 return (
                   <button key={g} className={`grade g${g}`} onClick={() => void grade(g)}>
                     <span className="ivl">{formatIvl(next.due - Date.now())}</span>
-                    {["Nochmal", "Schwer", "Gut", "Einfach"][g - 1]}
+                    {[tx("Nochmal"), tx("Schwer"), tx("Gut"), tx("Einfach")][g - 1]}
                     <kbd>{g}</kbd>
                   </button>
                 );
@@ -178,7 +179,7 @@ export function LearnDashboard() {
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   }, [cards]);
 
-  if (!loaded) return <div className="view">Lade Karten …</div>;
+  if (!loaded) return <div className="view">{tx("Lade Karten …")}</div>;
   const all = buildQueue(cards, states, null, Date.now(), exams);
   const dueAll = all.learning.length + all.review.length + all.fresh.length;
   const start = (deck: string) => useStore.getState().openFile(`prism:abfrage/${deck}`, { replace: true });
@@ -196,35 +197,34 @@ export function LearnDashboard() {
 
   return (
     <div className="view">
-      <ViewHeader title="Lernen" sub={`${cards.length} Karten in ${decks.length} Stapel${decks.length === 1 ? "" : "n"}`}>
-        <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:karten")} title="Alle Karten nach Fach, mit Verlauf">
-          <ListTree size={15} /> Karten
+      <ViewHeader title={tx("Lernen")} sub={`${count(cards.length, "Karte", "Karten")} in ${count(decks.length, "Stapel", "Stapeln")}`}>
+        <button className="btn-ghost" onClick={() => useStore.getState().openFile("prism:karten")} title={tx("Alle Karten nach Fach, mit Verlauf")}>
+          <ListTree size={15} /> {tx("Karten")}
         </button>
-        <button className="btn-ghost" onClick={() => setDialog("settings")} title="Lern-Einstellungen">
+        <button className="btn-ghost" onClick={() => setDialog("settings")} title={tx("Lern-Einstellungen")}>
           <Settings2 size={15} />
         </button>
         <button className="btn" disabled={!dueAll} onClick={() => start("")}>
-          <GraduationCap size={15} /> Alles lernen ({dueAll})
+          <GraduationCap size={15} /> {tx("Alles lernen (")}{dueAll})
         </button>
       </ViewHeader>
 
       <div className="stat-row">
-        <Stat label="Heute wiederholt" value={todayLog.length} />
-        <Stat label="Tage am Stück" value={row} />
-        <Stat label="Behalten (30 T)" value={retention === null ? "–" : `${retention} %`} />
-        <Stat label="Sicher gelernt" value={known} hint="Stabilität ≥ 3 Wochen" />
+        <Stat label={tx("Heute wiederholt")} value={todayLog.length} />
+        <Stat label={tx("Tage am Stück")} value={row} />
+        <Stat label={tx("Behalten (30 T)")} value={retention === null ? "–" : `${retention} %`} />
+        <Stat label={tx("Sicher gelernt")} value={known} hint={tx("Stabilität ≥ 3 Wochen")} />
       </div>
 
       <div className="view-h-row">
-        <h3 className="view-h">Klausuren</h3>
+        <h3 className="view-h">{tx("Klausuren")}</h3>
         <button className="btn-ghost sm" onClick={() => setDialog("new-exam")}>
-          <Plus size={13} /> Klausur
+          <Plus size={13} /> {tx("Klausur")}
         </button>
       </div>
       {!exams.filter((e) => daysUntil(e.date) >= 0).length ? (
         <p className="mb-4 text-sm text-[var(--fg-muted)]">
-          Trag deine Prüfungstermine ein – Prism verteilt dann die neuen Karten so, dass bis zur Klausur alles gelernt ist, und holt
-          jede Karte am Tag davor noch einmal.
+          {tx("Trag deine Prüfungstermine ein – Prism verteilt dann die neuen Karten so, dass bis zur Klausur alles gelernt ist, und holt jede Karte am Tag davor noch einmal.")}
         </p>
       ) : (
         <div className="exam-list">
@@ -236,18 +236,18 @@ export function LearnDashboard() {
         </div>
       )}
 
-      <h3 className="view-h">Stapel</h3>
+      <h3 className="view-h">{tx("Stapel")}</h3>
       {!decks.length ? (
         <div className="hint-box">
           <Layers size={18} />
           <div>
-            <b>Noch keine Karteikarten.</b> Schreib sie einfach in deine Notizen:
-            <pre>{`Ableitung von sin(x) :: $\\cos(x)$
+            <b>{tx("Noch keine Karteikarten.")}</b> {tx("Schreib sie einfach in deine Notizen:")}
+            <pre>{tx`Ableitung von sin(x) :: $\\cos(x)$
 Kettenregel ;; $(f \\circ g)' = f'(g) \\cdot g'$     ← beide Richtungen
 Die Hauptstadt von Frankreich ist {{Paris}}.       ← Lückentext
 Definition Stetigkeit ::
   - für alle ε > 0 gibt es δ > 0 …                  ← mehrzeilige Antwort`}</pre>
-            Aus PDF-Markierungen geht es auch: Markierung anklicken → „Karteikarte“.
+            {tx("Aus PDF-Markierungen geht es auch: Markierung anklicken → „Karteikarte“.")}
           </div>
         </div>
       ) : (
@@ -262,22 +262,22 @@ Definition Stetigkeit ::
                     {deck.endsWith(".md") ? <BookOpen size={14} /> : <Layers size={14} />} {deckLabel(deck)}
                   </div>
                   <div className="deck-sub">
-                    {list.length} Karten · {Math.round((learned / list.length) * 100)} % begonnen
+                    {list.length} {tx("Karten ·")} {Math.round((learned / list.length) * 100)} {tx("% begonnen")}
                   </div>
                   <div className="progress">
                     <div style={{ width: `${(learned / list.length) * 100}%` }} />
                   </div>
                 </div>
                 <div className="review-counts">
-                  <span className="c-new" title="Neu (heute)">{q.fresh.length}</span>
-                  <span className="c-learn" title="Lernen">{q.learning.length}</span>
-                  <span className="c-due" title="Fällig">{q.review.length}</span>
+                  <span className="c-new" title={tx("Neu (heute)")}>{q.fresh.length}</span>
+                  <span className="c-learn" title={tx("Lernen")}>{q.learning.length}</span>
+                  <span className="c-due" title={tx("Fällig")}>{q.review.length}</span>
                 </div>
-                <button className="btn-ghost sm" title="Karten ansehen" onClick={() => useStore.getState().openFile(`prism:karten/${deck}`)}>
+                <button className="btn-ghost sm" title={tx("Karten ansehen")} onClick={() => useStore.getState().openFile(`prism:karten/${deck}`)}>
                   <ListTree size={13} />
                 </button>
                 <button className="btn sm" disabled={!q.fresh.length && !q.learning.length && !q.review.length} onClick={() => start(deck)}>
-                  Lernen
+                  {tx("Lernen")}
                 </button>
               </div>
             );
@@ -287,19 +287,19 @@ Definition Stetigkeit ::
 
       <div className="learn-charts">
         <div>
-          <h3 className="view-h">Aktivität</h3>
-          <Calendar counts={perDay} today={day} weeks={26} unit="Wiederholungen" />
+          <h3 className="view-h">{tx("Aktivität")}</h3>
+          <Calendar counts={perDay} today={day} weeks={26} unit={tx("Wiederholungen")} />
         </div>
         <div>
-          <h3 className="view-h">Fällig in den nächsten 14 Tagen</h3>
+          <h3 className="view-h">{tx("Fällig in den nächsten 14 Tagen")}</h3>
           <Forecast states={cards.flatMap((c) => states[c.id] ?? [])} />
         </div>
       </div>
       <p className="mt-6 text-xs text-[var(--fg-muted)]">
-        Planung mit FSRS (wie in Anki) für {Math.round(prm.retention * 100)} % Behaltensquote · {prm.newPerDay} neue Karten pro Tag
-        {exams.some((e) => daysUntil(e.date) >= 0) ? " (mehr, wenn eine Klausur es braucht)" : ""} ·{" "}
+        {tx("Planung mit FSRS (wie in Anki) für")} {Math.round(prm.retention * 100)} {tx("% Behaltensquote ·")} {prm.newPerDay} {tx("neue Karten pro Tag")}
+        {exams.some((e) => daysUntil(e.date) >= 0) ? tx(" (mehr, wenn eine Klausur es braucht)") : ""} ·{" "}
         <button className="link-btn" onClick={() => setDialog("settings")}>
-          ändern
+          {tx("ändern")}
         </button>
       </p>
       {dialog === "settings" && <SettingsDialog onClose={() => setDialog(null)} />}
@@ -336,16 +336,16 @@ function Forecast({ states }: { states: SrsState[] }) {
     const n = due.get(day) ?? 0;
     const at = new Date(day + "T12:00:00");
     return {
-      label: i ? at.toLocaleDateString("de-DE", { weekday: "short" }).slice(0, 2) : "heute",
+      label: i ? at.toLocaleDateString(LOCALE, { weekday: "short" }).slice(0, 2) : tx("heute"),
       v: n,
       text: String(n),
-      title: `${at.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}: ${n} ${n === 1 ? "Karte" : "Karten"}${!i && late ? `, davon ${late} von früher` : ""}`,
+      title: `${at.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })}: ${count(n, "Karte", "Karten")}${!i && late ? tx`, davon ${late} von früher` : ""}`,
     };
   });
   return <Bars bars={bars} />;
 }
 
-export const fmtDays = (n: number) => (n === 0 ? "heute" : n === 1 ? "morgen" : `in ${n} Tagen`);
+export const fmtDays = (n: number) => (n === 0 ? tx("heute") : n === 1 ? tx("morgen") : tx`in ${n} Tagen`);
 
 export function ExamRow({ exam, cards, states, onEdit, onStart }: { exam: Exam; cards: Card[]; states: Record<string, SrsState>; onEdit(): void; onStart(): void }) {
   const left = daysUntil(exam.date);
@@ -355,7 +355,7 @@ export function ExamRow({ exam, cards, states, onEdit, onStart }: { exam: Exam; 
     <div className={`exam-row ${left <= 3 ? "soon" : ""}`}>
       <div className="exam-date">
         <span className="exam-d">{new Date(exam.date + "T12:00:00").getDate()}</span>
-        <span className="exam-m">{new Date(exam.date + "T12:00:00").toLocaleDateString("de-DE", { month: "short" })}</span>
+        <span className="exam-m">{new Date(exam.date + "T12:00:00").toLocaleDateString(LOCALE, { month: "short" })}</span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="deck-name">
@@ -363,18 +363,18 @@ export function ExamRow({ exam, cards, states, onEdit, onStart }: { exam: Exam; 
           <span className="exam-left">{fmtDays(left)}</span>
         </div>
         <div className="deck-sub">
-          {deckLabel(exam.deck)} · {cards.length} Karten · {pct} % sicher bis zur Klausur
-          {unseen ? ` · noch ${unseen} neu (${perDay}/Tag)` : " · alle begonnen ✓"}
+          {deckLabel(exam.deck)} · {cards.length} {tx("Karten ·")} {pct} {tx("% sicher bis zur Klausur")}
+          {unseen ? tx` · noch ${unseen} neu (${perDay}/Tag)` : tx(" · alle begonnen ✓")}
         </div>
         <div className="progress">
           <div style={{ width: `${pct}%` }} />
         </div>
       </div>
       <button className="btn-ghost sm" onClick={onEdit}>
-        Bearbeiten
+        {tx("Bearbeiten")}
       </button>
       <button className="btn sm" onClick={onStart}>
-        Lernen
+        {tx("Lernen")}
       </button>
     </div>
   );

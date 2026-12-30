@@ -5,6 +5,7 @@ import { DEFAULT_PARAMS, DEFAULT_W, params as currentParams, previewGood, setPar
 import { Exam, useLearnSettings } from "../learn/settings";
 import { useStore } from "../store";
 import { isoDate } from "../lib/noteEdit";
+import { tx } from "../lib/i18n";
 
 const parseSteps = (s: string) =>
   s
@@ -43,7 +44,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
   const weightsOk = !advanced || parseSteps(weights).length === 19;
   const save = async () => {
     await useLearnSettings.getState().saveParams(draft);
-    useStore.getState().notify("Lern-Einstellungen gespeichert");
+    useStore.getState().notify(tx("Lern-Einstellungen gespeichert"));
     onClose();
   };
 
@@ -51,14 +52,14 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal" onKeyDown={(e) => e.key === "Escape" && onClose()}>
         <div className="modal-head">
-          <h2>Lern-Einstellungen</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <h2>{tx("Lern-Einstellungen")}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
 
         <div className="set-grid">
-          <label>Behaltensquote</label>
+          <label>{tx("Behaltensquote")}</label>
           <div>
             <div className="flex items-center gap-3">
               <input
@@ -72,58 +73,57 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
               <b className="w-12 text-right">{Math.round(p.retention * 100)} %</b>
             </div>
             <p className="set-help">
-              Wie sicher du eine Karte noch weißt, wenn sie wiederkommt. Höher = öfter wiederholen (mehr Arbeit, weniger Vergessen).
-              90 % ist ein guter Standard, vor Klausuren lohnen sich 93–95 %.
+              {tx("Wie sicher du eine Karte noch weißt, wenn sie wiederkommt. Höher = öfter wiederholen (mehr Arbeit, weniger Vergessen). 90 % ist ein guter Standard, vor Klausuren lohnen sich 93–95 %.")}
             </p>
           </div>
 
-          <label>Neue Karten pro Tag</label>
+          <label>{tx("Neue Karten pro Tag")}</label>
           <div>
             <input className="inp w-24" type="number" min={0} max={999} value={p.newPerDay} onChange={(e) => setP({ ...p, newPerDay: Math.max(0, Number(e.target.value) || 0) })} />
-            <p className="set-help">Für Karten mit Klausurtermin nimmt Prism automatisch so viele mehr, wie nötig sind.</p>
+            <p className="set-help">{tx("Für Karten mit Klausurtermin nimmt Prism automatisch so viele mehr, wie nötig sind.")}</p>
           </div>
 
-          <label>Lernschritte</label>
+          <label>{tx("Lernschritte")}</label>
           <div>
             <input className="inp w-40" value={steps} onChange={(e) => setSteps(e.target.value)} placeholder="1 10" />
-            <span className="ml-2 text-xs text-[var(--fg-muted)]">Minuten</span>
-            <p className="set-help">Abstände für neue Karten, bevor sie in die Wiederholung kommen. Leer = sofort.</p>
+            <span className="ml-2 text-xs text-[var(--fg-muted)]">{tx("Minuten")}</span>
+            <p className="set-help">{tx("Abstände für neue Karten, bevor sie in die Wiederholung kommen. Leer = sofort.")}</p>
           </div>
 
-          <label>Nach dem Vergessen</label>
+          <label>{tx("Nach dem Vergessen")}</label>
           <div>
             <input className="inp w-40" value={relearn} onChange={(e) => setRelearn(e.target.value)} placeholder="10" />
-            <span className="ml-2 text-xs text-[var(--fg-muted)]">Minuten</span>
+            <span className="ml-2 text-xs text-[var(--fg-muted)]">{tx("Minuten")}</span>
           </div>
 
-          <label>Längster Abstand</label>
+          <label>{tx("Längster Abstand")}</label>
           <div>
             <input className="inp w-24" type="number" min={1} value={p.maxIvl} onChange={(e) => setP({ ...p, maxIvl: Math.max(1, Number(e.target.value) || 1) })} />
-            <span className="ml-2 text-xs text-[var(--fg-muted)]">Tage</span>
+            <span className="ml-2 text-xs text-[var(--fg-muted)]">{tx("Tage")}</span>
           </div>
 
-          <label>Neuer Tag beginnt um</label>
+          <label>{tx("Neuer Tag beginnt um")}</label>
           <div>
             <input className="inp w-20" type="number" min={0} max={12} value={p.dayStart} onChange={(e) => setP({ ...p, dayStart: Math.min(12, Math.max(0, Number(e.target.value) || 0)) })} />
-            <span className="ml-2 text-xs text-[var(--fg-muted)]">Uhr</span>
+            <span className="ml-2 text-xs text-[var(--fg-muted)]">{tx("Uhr")}</span>
           </div>
 
-          <label>FSRS-Gewichte</label>
+          <label>{tx("FSRS-Gewichte")}</label>
           <div>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> Eigene Gewichte (z.B. aus Anki optimiert)
+              <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} /> {tx("Eigene Gewichte (z.B. aus Anki optimiert)")}
             </label>
             {advanced && (
               <>
                 <textarea className={`inp mt-2 w-full font-mono text-xs ${weightsOk ? "" : "bad"}`} rows={3} value={weights} onChange={(e) => setWeights(e.target.value)} />
-                {!weightsOk && <p className="set-help text-red-500">Es werden genau 19 Zahlen gebraucht.</p>}
+                {!weightsOk && <p className="set-help text-red-500">{tx("Es werden genau 19 Zahlen gebraucht.")}</p>}
               </>
             )}
           </div>
         </div>
 
         <div className="set-preview">
-          <span>Neue Karte, immer „Gut“:</span>
+          <span>{tx("Neue Karte, immer „Gut“:")}</span>
           {preview.map((x, i) => (
             <span key={i} className="pv">
               {x}
@@ -142,14 +142,14 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
               setAdvanced(false);
             }}
           >
-            Standard
+            {tx("Standard")}
           </button>
           <span />
           <button className="btn-ghost" onClick={onClose}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button className="btn primary" disabled={!weightsOk} onClick={() => void save()}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </div>
       </div>
@@ -157,7 +157,7 @@ export function SettingsDialog({ onClose }: { onClose(): void }) {
   );
 }
 
-const deckName = (d: string) => (d ? (d.endsWith(".md") ? stem(d) : baseName(d)) : "Alle Karten");
+const deckName = (d: string) => (d ? (d.endsWith(".md") ? stem(d) : baseName(d)) : tx("Alle Karten"));
 
 /** Add or edit an exam date for a deck. */
 export function ExamDialog({ exam, decks, deck: preset, onClose }: { exam: Exam | null; decks: string[]; deck?: string; onClose(): void }) {
@@ -179,13 +179,13 @@ export function ExamDialog({ exam, decks, deck: preset, onClose }: { exam: Exam 
   const save = async () => {
     const e: Exam = { id: exam?.id ?? crypto.randomUUID(), name: name.trim() || deckName(deck), date, deck, time: time || undefined };
     await useLearnSettings.getState().saveExams([...exams.filter((x) => x.id !== e.id), e]);
-    useStore.getState().notify(exam ? "Klausur geändert" : `Klausur „${e.name}“ eingetragen`);
+    useStore.getState().notify(exam ? tx("Klausur geändert") : tx`Klausur „${e.name}“ eingetragen`);
     onClose();
   };
   const remove = async () => {
     if (!exam) return;
     await useLearnSettings.getState().saveExams(exams.filter((x) => x.id !== exam.id));
-    useStore.getState().notify("Klausur entfernt");
+    useStore.getState().notify(tx("Klausur entfernt"));
     onClose();
   };
 
@@ -199,15 +199,15 @@ export function ExamDialog({ exam, decks, deck: preset, onClose }: { exam: Exam 
         }}
       >
         <div className="modal-head">
-          <h2>{exam ? "Klausur bearbeiten" : "Klausur eintragen"}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <h2>{exam ? tx("Klausur bearbeiten") : tx("Klausur eintragen")}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
         <div className="set-grid">
-          <label>Fach / Stapel</label>
+          <label>{tx("Fach / Stapel")}</label>
           <select className="inp" value={deck} onChange={(e) => setDeck(e.target.value)}>
-            <option value="">Alle Karten</option>
+            <option value="">{tx("Alle Karten")}</option>
             {options.map((d) => (
               <option key={d} value={d}>
                 {d.split("/").join(" › ")}
@@ -216,28 +216,27 @@ export function ExamDialog({ exam, decks, deck: preset, onClose }: { exam: Exam 
           </select>
           <label>Name</label>
           <input className="inp" autoFocus placeholder={deckName(deck)} value={name} onChange={(e) => setName(e.target.value)} />
-          <label>Datum</label>
+          <label>{tx("Datum")}</label>
           <div className="flex gap-2">
             <input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             <input className="inp" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
         </div>
         <p className="set-help">
-          Bis zu diesem Tag sollen alle Karten aus „{deckName(deck)}“ gelernt sein. Prism verteilt die neuen Karten auf die Tage
-          bis dahin und legt jede Wiederholung spätestens auf den Tag vor der Klausur. Die Klausur erscheint auch bei den Aufgaben.
+          {tx("Bis zu diesem Tag sollen alle Karten aus „")}{deckName(deck)}{tx("“ gelernt sein. Prism verteilt die neuen Karten auf die Tage bis dahin und legt jede Wiederholung spätestens auf den Tag vor der Klausur. Die Klausur erscheint auch bei den Aufgaben.")}
         </p>
         <div className="modal-foot">
           {exam && (
             <button className="btn-ghost text-red-500" onClick={() => void remove()}>
-              Entfernen
+              {tx("Entfernen")}
             </button>
           )}
           <span />
           <button className="btn-ghost" onClick={onClose}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button className="btn primary" onClick={() => void save()}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { wireDiagrams } from "../lib/drawio";
 import { EditorView, WidgetType } from "@codemirror/view";
 import { inlineMd, splitRow } from "../lib/miniMarkdown";
+import { tx } from "../lib/i18n";
 
 /**
  * Markdown tables as an editable grid (like Notion). The markdown stays the
@@ -182,7 +183,7 @@ export class TableWidget extends WidgetType {
       if (t.head.length > 1) {
         const x = document.createElement("button");
         x.className = "cm-grid-x col";
-        x.title = "Spalte löschen";
+        x.title = tx("Spalte löschen");
         x.textContent = "×";
         x.onmousedown = (e) => {
           e.preventDefault();
@@ -203,7 +204,7 @@ export class TableWidget extends WidgetType {
       row.forEach((v, c) => tr.appendChild(makeCell("td", v, r, c)));
       const x = document.createElement("button");
       x.className = "cm-grid-x row";
-      x.title = "Zeile löschen";
+      x.title = tx("Zeile löschen");
       x.textContent = "×";
       x.onmousedown = (e) => {
         e.preventDefault();
@@ -227,19 +228,19 @@ export class TableWidget extends WidgetType {
       };
       bar.appendChild(b);
     };
-    btn("+ Zeile", "Zeile anhängen", () => {
+    btn(tx("+ Zeile"), tx("Zeile anhängen"), () => {
       const n = read();
       n.rows.push(Array(n.head.length).fill(""));
       commit(n, { r: n.rows.length - 1, c: 0 });
     });
-    btn("+ Spalte", "Spalte anhängen", () => {
+    btn(tx("+ Spalte"), tx("Spalte anhängen"), () => {
       const n = read();
-      n.head.push(`Spalte ${n.head.length + 1}`);
+      n.head.push(tx`Spalte ${n.head.length + 1}`);
       n.align.push("");
       n.rows.forEach((row) => row.push(""));
       commit(n, { r: -1, c: n.head.length - 1 });
     });
-    btn("Markdown", "Als Text bearbeiten", () => {
+    btn("Markdown", tx("Als Text bearbeiten"), () => {
       view.dispatch({ selection: { anchor: from }, scrollIntoView: true });
       view.focus();
     });

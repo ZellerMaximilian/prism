@@ -5,6 +5,7 @@ import { forgetEditorState, moveEditorState } from "../editor/NoteEditor";
 import { flushEditors, fromFile, openEditors } from "../editor/registry";
 import { useLearnSettings } from "../learn/settings";
 import { parseNote } from "./vaultData";
+import { count, tx, txErr } from "./i18n";
 
 const lines = (s: string) => s.split(/\r?\n/);
 
@@ -46,9 +47,9 @@ export async function moveFile(from: string, to: string) {
   s.pathMoved(from, to);
   await s.refreshTree();
   s.bump();
-  const notes = (n: number) => `${n} ${n === 1 ? "Notiz" : "Notizen"}`;
-  if (failed) s.notify(`${failed} ${failed === 1 ? "Link konnte" : "Links konnten"} nicht angepasst werden: [ ] | und # gehen in Links nicht`);
-  else if (changed.length) s.notify(`Links in ${notes(changed.length)} angepasst`);
+  const notes = (n: number) => count(n, "Notiz", "Notizen");
+  if (failed) s.notify(tx`${count(failed, "Link", "Links")} nicht angepasst: [ ] | und # gehen in Links nicht`);
+  else if (changed.length) s.notify(tx`Links in ${notes(changed.length)} angepasst`);
 }
 
 const countFiles = (e: Entry): number => (e.kind === "dir" ? (e.children ?? []).reduce((n, c) => n + countFiles(c), 0) : 1);
@@ -75,11 +76,11 @@ export async function deletePath(path: string) {
   if (isDir) {
     const n = countFiles(entry!);
     if (n > 0) {
-      const ok = await ask(`Den Ordner „${baseName(path)}“ mit ${n} Datei${n === 1 ? "" : "en"} in den Papierkorb legen?`, {
-        title: "Ordner löschen",
+      const ok = await ask(tx`Den Ordner „${baseName(path)}“ mit ${count(n, "Datei", "Dateien")} in den Papierkorb legen?`, {
+        title: tx("Ordner löschen"),
         kind: "warning",
-        okLabel: "In den Papierkorb",
-        cancelLabel: "Abbrechen",
+        okLabel: tx("In den Papierkorb"),
+        cancelLabel: tx("Abbrechen"),
       });
       if (!ok) return;
     }
@@ -88,7 +89,7 @@ export async function deletePath(path: string) {
   try {
     await api.deletePath(path);
   } catch (e) {
-    s.notify(String(e));
+    s.notify(txErr(e));
     return;
   }
   forgetEditorState(path);
@@ -97,8 +98,8 @@ export async function deletePath(path: string) {
   s.bump();
   const name = path.endsWith(".md") ? stem(path) : baseName(path);
   if (content !== null) {
-    s.notify(`„${name}“ gelöscht`, {
-      label: "Rückgängig",
+    s.notify(tx`„${name}“ gelöscht`, {
+      label: tx("Rückgängig"),
       run: async () => {
         await api.writeNote(path, content);
         await useStore.getState().refreshTree();
@@ -106,5 +107,5 @@ export async function deletePath(path: string) {
         useStore.getState().openFile(path);
       },
     });
-  } else s.notify(`„${name}“ in den Papierkorb gelegt`);
+  } else s.notify(tx`„${name}“ in den Papierkorb gelegt`);
 }

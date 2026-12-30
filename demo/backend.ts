@@ -1,13 +1,15 @@
 /**
  * Prism in the browser with invented data: `npm run demo`.
  * Stands in for the Rust side (src-tauri), keeps everything in memory and forgets it on reload.
- * Python, SQL and handwriting recognition only show saved results here.
+ * Python, SQL and handwriting recognition only show saved results here. In English the notes come from vault-en.
  */
 import { clearMocks, mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Annotation, Entry } from "../src/lib/api";
 import { addDays, dayKey, daysBetween } from "../src/lib/chart";
 import { parseNote } from "../src/lib/vaultData";
-import savedCells from "./cells.json";
+import { emit } from "@tauri-apps/api/event";
+import { lang } from "../src/lib/i18n";
+import saved from "./cells.json";
 
 /** The demo vault was written on this day. All dates move along, by whole weeks so that weekdays stay. */
 const WRITTEN = "2027-01-04";
@@ -15,9 +17,12 @@ const today = dayKey(Date.now());
 const shift = Math.floor(daysBetween(WRITTEN, today) / 7) * 7;
 const move = (s: string) => s.replace(/\b20\d\d-\d\d-\d\d\b/g, (d) => addDays(d, shift));
 
-const inVault = (files: Record<string, string>) => Object.entries(files).map(([p, v]) => [decodeURIComponent(p).normalize("NFC").replace("./vault/", ""), v] as const);
-const notes = new Map(inVault(import.meta.glob("./vault/**/*.md", { query: "?raw", import: "default", eager: true })).map(([p, v]) => [move(p), move(v)]));
-const pdfs = new Map(inVault(import.meta.glob("./vault/**/*.pdf", { query: "?url", import: "default", eager: true })));
+const inVault = (files: Record<string, string>) => Object.entries(files).map(([p, v]) => [decodeURIComponent(p).normalize("NFC").replace(/^\.\/vault(-en)?\//, ""), v] as const);
+const de = lang === "de";
+const texts = de ? import.meta.glob("./vault/**/*.md", { query: "?raw", import: "default", eager: true }) : import.meta.glob("./vault-en/**/*.md", { query: "?raw", import: "default", eager: true });
+const files = de ? import.meta.glob("./vault/**/*.pdf", { query: "?url", import: "default", eager: true }) : import.meta.glob("./vault-en/**/*.pdf", { query: "?url", import: "default", eager: true });
+const notes = new Map(inVault(texts as Record<string, string>).map(([p, v]) => [move(p), move(v)]));
+const pdfs = new Map(inVault(files as Record<string, string>));
 
 const NAME = /([^/]+?)(\.md)?$/;
 const DAY = 86_400_000;
@@ -47,6 +52,8 @@ const links = () =>
     body.split("\n").flatMap((ctx) => [...ctx.matchAll(/\[\[([^\]|#]+)/g)].map((m) => ({ src, dst: m[1].split("/").pop()!.toLowerCase(), title: src.match(NAME)![1], path: src, ctx: ctx.trim() }))),
   );
 
+const subject = de ? "Uni/Analysis 2" : "University/Calculus 2";
+
 // Half a year of learning, a little less at weekends.
 const cards = [...notes].flatMap(([path, body]) => parseNote(path, body).cards);
 const srs = new Map<string, string>();
@@ -64,18 +71,18 @@ for (let d = 180; d >= 0; d--) {
 }
 
 const kv = new Map<string, string>([
-  ["exams", JSON.stringify([{ id: "e1", name: "Analysis 2", date: addDays(today, 24), deck: "Uni/Analysis 2", time: "09:00" }])],
+  ["exams", JSON.stringify([{ id: "e1", name: subject.split("/")[1], date: addDays(today, 24), deck: subject, time: "09:00" }])],
   ["training-goals", JSON.stringify([{ id: "g1", what: "all", unit: "count", target: 3 }, { id: "g2", what: "laufen", unit: "km", target: 10 }])],
 ]);
-const cells = new Map<string, string>(Object.entries(savedCells).map(([k, v]) => [k, JSON.stringify(v)]));
+const cells = new Map<string, string>(Object.entries(saved[lang].cells).map(([k, v]) => [k, JSON.stringify(v)]));
 
 const ann = (id: string, page: number, color: string, rects: Annotation["rects"], text: string, comment = "") => ({
-  id, pdf: "Uni/Analysis 2/Skript Taylorreihen.pdf", page, kind: "highlight", color, rects: JSON.stringify(rects), text, comment, created: Date.now() - DAY,
+  id, pdf: [...pdfs.keys()][0], page, kind: "highlight", color, rects: JSON.stringify(rects), text, comment, created: Date.now() - DAY,
 });
 const annotations = new Map(
   [
-    ann("a1", 1, "yellow", [{ x: 0.076, y: 0.252, w: 0.77, h: 0.04 }], "Es stimmt dort im Funktionswert und in den ersten n Ableitungen überein."),
-    ann("a2", 3, "green", [{ x: 0.076, y: 0.366, w: 0.65, h: 0.04 }], "Damit lässt sich der Fehler der Näherung nach oben abschätzen.", "Kommt in der Klausur dran"),
+    ann("a1", 1, "yellow", [{ x: 0.076, y: 0.252, w: de ? 0.77 : 0.465, h: 0.04 }], de ? "Es stimmt dort im Funktionswert und in den ersten n Ableitungen überein." : "Its value and the first n derivatives agree there."),
+    ann("a2", 3, "green", [{ x: 0.076, y: 0.366, w: de ? 0.65 : 0.392, h: 0.04 }], de ? "Damit lässt sich der Fehler der Näherung nach oben abschätzen." : "This gives an upper bound for the error.", de ? "Kommt in der Klausur dran" : "Comes up in the exam"),
   ].map((a) => [a.id, a]),
 );
 
@@ -85,7 +92,7 @@ const commands: Record<string, (a: Args) => unknown> = {
   get_vault: () => "/Demo",
   open_vault: () => "/Demo",
   list_tree: tree,
-  read_note: ({ path }) => notes.get(path) ?? Promise.reject("Die Notiz gibt es nicht"),
+  read_note: ({ path }) => notes.get(path) ?? Promise.reject("Datei nicht gefunden"),
   write_note: ({ path, content }) => void notes.set(path, content),
   create_note: ({ dir, name, content }) => {
     const path = `${dir ? dir + "/" : ""}${name ?? "Neue Notiz"}.md`;
@@ -108,8 +115,16 @@ const commands: Record<string, (a: Args) => unknown> = {
   kv_set: ({ key, value }) => void kv.set(key, value),
   cells_load: ({ path }) => cells.get(path) ?? null,
   cells_save: ({ path, data }) => void cells.set(path, data),
-  py_run: () => Promise.reject("Python läuft nur in der App"),
-  sql_run: () => Promise.reject("SQL läuft nur in der App"),
+  // The slider really moves: there is a saved picture for every position.
+  py_run: ({ id, code, overrides }) => {
+    const cell = Object.values(saved[lang].cells).flat().find((c) => c.code === code);
+    if (!cell) return Promise.reject(de ? "Neuer Python-Code läuft nur in der App" : "New Python code only runs in the app");
+    const n = Number(overrides.n ?? 5);
+    const send = (m: object) => emit("py", JSON.stringify({ id, ...m }));
+    void send({ type: "display", kind: "image", png: (saved[lang].slider as Record<string, string>)[n] })
+      .then(() => send({ type: "done", ok: true, ms: 40, widgets: cell.widgets.map((w) => ({ ...w, value: n })) }));
+  },
+  sql_run: () => Promise.reject(de ? "SQL läuft nur in der App" : "SQL only runs in the app"),
   python_info: () => ({ path: null, chosen: false }),
   list_annotations: ({ pdf }) => [...annotations.values()].filter((a) => a.pdf === pdf),
   recent_annotations: ({ folder, limit }) => [...annotations.values()].filter((a) => a.pdf.startsWith(folder)).slice(0, limit),

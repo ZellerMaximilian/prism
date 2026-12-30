@@ -1,4 +1,5 @@
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
+import { lang } from "./i18n";
 
 export type EntryKind = "dir" | "note" | "pdf" | "image" | "diagram";
 export interface Entry {
@@ -51,7 +52,7 @@ const toAnn = (r: RawAnnotation): Annotation => ({ ...r, kind: r.kind as AnnKind
 export const api = {
   defaultVaultPath: () => invoke<string>("default_vault_path"),
   getVault: () => invoke<string | null>("get_vault"),
-  openVault: (path: string) => invoke<string>("open_vault", { path }),
+  openVault: (path: string) => invoke<string>("open_vault", { path, lang }),
   reindex: () => invoke<void>("reindex_vault"),
   listTree: () => invoke<Entry[]>("list_tree"),
   readNote: (path: string) => invoke<string>("read_note", { path }),

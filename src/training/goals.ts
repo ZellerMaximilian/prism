@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useStore } from "../store";
 import { fmtDist, fmtTime, SPORTS, sum } from "./cardio";
 import { weekStart, Workout } from "./workouts";
+import { tx } from "../lib/i18n";
 
 /** Weekly goals, kept with the vault like the exams. */
 export interface Goal {
@@ -39,7 +40,7 @@ useStore.subscribe((s, prev) => {
   if (s.vault !== prev.vault) void useGoals.getState().load();
 });
 
-export const GOAL_WHAT: [string, string][] = [["all", "Workouts"], ["strength", "Krafttraining"], ["cardio", "Ausdauer"], ...SPORTS.map((s) => [s.id, s.name] as [string, string])];
+export const GOAL_WHAT: [string, string][] = [["all", "Workouts"], ["strength", tx("Krafttraining")], ["cardio", tx("Ausdauer")], ...SPORTS.map((s) => [s.id, s.name] as [string, string])];
 /** Distance and time only make sense for endurance. */
 export const unitsFor = (what: string): Goal["unit"][] => (what === "all" || what === "strength" ? ["count"] : ["count", "km", "min"]);
 

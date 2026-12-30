@@ -1,6 +1,7 @@
 import { create } from "zustand";
-import { api, baseName, dirName, Entry, flatten, isDiagram, linkKey, setVaultRoot } from "./lib/api";
+import { api, baseName, dirName, Entry, flatten, isDiagram, linkKey, setVaultRoot, stem } from "./lib/api";
 import { indexPendingPdfs } from "./pdf/pdfCache";
+import { bothNames, tx } from "./lib/i18n";
 
 export type TabKind = "note" | "pdf" | "image" | "diagram" | "view";
 /** Built-in views open as tabs with a "prism:" path, e.g. "prism:lernen" or "prism:tag/klausur". */
@@ -140,7 +141,7 @@ export const useStore = create<State>((set, get) => ({
       set({ panes, focusedPane: Math.min(s.focusedPane, panes.length - 1) });
     }
     if (!get().panes[0].tabs.length) {
-      const welcome = get().files.find((f) => f.path === "Willkommen.md");
+      const welcome = get().files.find((f) => bothNames("Willkommen").includes(stem(f.path)));
       if (welcome) get().openFile(welcome.path);
     }
   },
@@ -178,7 +179,7 @@ export const useStore = create<State>((set, get) => ({
     let file = resolveTarget(get().files, target);
     if (!file) {
       if (/\.\w{2,4}$/.test(target) && !/\.md$/i.test(target)) {
-        get().notify(`„${target}“ nicht gefunden`);
+        get().notify(tx`„${target}“ nicht gefunden`);
         return;
       }
       // Unknown note link → create the note (like Obsidian).

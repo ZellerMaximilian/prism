@@ -3,6 +3,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { snippet } from "@codemirror/autocomplete";
+import { tx } from "../lib/i18n";
 
 /**
  * Auto-expanding shortcuts while typing math (inspired by Obsidian's "LaTeX Suite").
@@ -64,7 +65,7 @@ const MATH_SNIPPETS: Snip[] = [
   { key: "bar", tpl: "\\overline{${}}" },
   { key: "hat", tpl: "\\hat{${}}" },
   { key: "pmat", tpl: "\\begin{pmatrix} ${} \\end{pmatrix}" },
-  { key: "cases", tpl: "\\begin{cases} ${} & \\text{falls } ${} \\\\ ${} & \\text{sonst} \\end{cases}" },
+  { key: "cases", tpl: tx("\\begin{cases} ${} & \\text{falls } ${} \\\\ ${} & \\text{sonst} \\end{cases}") },
   ...Object.entries(GREEK).map(([k, v]) => ({ key: "@" + k, tpl: "\\" + v + " ", anywhere: true })),
 ].sort((a, b) => b.key.length - a.key.length);
 

@@ -7,10 +7,14 @@ import { useStore } from "../store";
 import { SPORTS, sportOf } from "./cardio";
 import { col, rawTables } from "./tables";
 import type { Workout } from "./workouts";
+import { ownFile } from "../lib/ownFiles";
+import { bothNames, tx } from "../lib/i18n";
 
 /** The weekly plan is a table in this note: Tag | Training | Übungen. */
-const PLAN_NOTE = "Training/Trainingsplan.md";
-export const DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const PLAN_NOTES = bothNames("Trainingsplan").map((n) => `Training/${n}.md`);
+const DAY_KEYS = [["mo"], ["di", "tu"], ["mi", "we"], ["do", "th"], ["fr"], ["sa"], ["so", "su"]];
+const DAY_COL = /^(wochen)?tag|^(week)?day/;
+export const DAYS = [tx("Montag"), tx("Dienstag"), tx("Mittwoch"), tx("Donnerstag"), tx("Freitag"), tx("Samstag"), tx("Sonntag")];
 
 export interface PlanEntry {
   /** 0 = Monday */
@@ -24,14 +28,14 @@ export interface PlanEntry {
 export const weekday = (iso: string) => (new Date(iso + "T12:00:00").getDay() + 6) % 7;
 
 export function parsePlan(notes: { path: string; body: string }[]): PlanEntry[] {
-  const note = notes.find((n) => n.path === PLAN_NOTE);
+  const note = PLAN_NOTES.map((p) => notes.find((n) => n.path === p)).find(Boolean);
   for (const t of note ? rawTables(note.body) : []) {
-    const day = col(t.head, /^(wochen)?tag/);
-    const title = col(t.head, /training|workout|sport|einheit/);
-    const items = col(t.head, /übung|uebung/);
+    const day = col(t.head, DAY_COL);
+    const title = col(t.head, /training|workout|sport|einheit|session/);
+    const items = col(t.head, /übung|uebung|exercise/);
     if (day < 0 || title < 0) continue;
     return t.rows.flatMap(({ cells }) => {
-      const d = DAYS.findIndex((x) => x.slice(0, 2).toLowerCase() === cells[day]?.trim().slice(0, 2).toLowerCase());
+      const d = DAY_KEYS.findIndex((x) => x.includes(cells[day]?.trim().slice(0, 2).toLowerCase() ?? ""));
       const name = cells[title]?.trim();
       return d < 0 || !name ? [] : [{ day: d, title: name, items: (cells[items] ?? "").split(/[,;]/).map((x) => x.trim()).filter(Boolean) }];
     });
@@ -39,29 +43,30 @@ export function parsePlan(notes: { path: string; body: string }[]): PlanEntry[] 
   return [];
 }
 
-export const isCardioTitle = (title: string) => SPORTS.some((s) => s.match.test(title.toLowerCase())) || /ausdauer|cardio|yoga|dehn/i.test(title);
+export const isCardioTitle = (title: string) => SPORTS.some((s) => s.match.test(title.toLowerCase())) || /ausdauer|endurance|cardio|yoga|dehn|stretch/i.test(title);
 
 /** Done as soon as a fitting workout is written down for that day. */
 export const isDone = (e: PlanEntry, date: string, all: Workout[]) =>
   all.some((w) => {
     if (w.date !== date) return false;
     if (w.kind === "strength") return !isCardioTitle(e.title);
-    return /ausdauer|cardio/i.test(e.title) || w.rows.some((a) => a.sport.id === sportOf(e.title).id);
+    return /ausdauer|endurance|cardio/i.test(e.title) || w.rows.some((a) => a.sport.id === sportOf(e.title).id);
   });
 
 export async function savePlan(plan: PlanEntry[]) {
   const rows = [...plan].sort((a, b) => a.day - b.day).map((e) => [DAYS[e.day], e.title, e.items.join(", ")]);
-  const table = serializeTable({ head: ["Tag", "Training", "Übungen"], align: ["", "", ""], rows });
+  const table = serializeTable({ head: [tx("Tag"), "Training", tx("Übungen")], align: ["", "", ""], rows });
   const s = useStore.getState();
-  if (s.files.some((f) => f.path === PLAN_NOTE)) {
-    const text = await api.readNote(PLAN_NOTE);
+  const path = ownFile((name) => `Training/${name("Trainingsplan")}.md`);
+  if (s.files.some((f) => f.path === path)) {
+    const text = await api.readNote(path);
     const lines = text.split("\n");
-    const old = rawTables(text).find((t) => col(t.head, /^(wochen)?tag/) >= 0);
+    const old = rawTables(text).find((t) => col(t.head, DAY_COL) >= 0);
     if (old) lines.splice(old.start, old.end - old.start + 1, table);
     else lines.push("", table);
-    await setNoteText(PLAN_NOTE, lines.join("\n"));
+    await setNoteText(path, lines.join("\n"));
   } else {
-    await api.writeNote(PLAN_NOTE, `Dein Wochenplan. Prism zeigt ihn unter „Training“, auf der Startseite und bei den Aufgaben.\n\n${table}\n`);
+    await api.writeNote(path, tx`Dein Wochenplan. Prism zeigt ihn unter „Training“, auf der Startseite und bei den Aufgaben.\n\n${table}\n`);
     await s.refreshTree();
     s.bump();
   }

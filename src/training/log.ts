@@ -4,18 +4,24 @@ import { refreshVaultData } from "../lib/vaultData";
 import { serializeTable } from "../editor/tableWidget";
 import { useStore } from "../store";
 import { col, DATE_COL, isoIn, rawTables } from "./tables";
+import { ownFile } from "../lib/ownFiles";
+import { tx } from "../lib/i18n";
 
 /** One line of a log: column → text. "Datum" is always there. */
 export type LogRow = Record<string, string> & { Datum: string };
 
-const NUMERIC = /gewicht|schlaf|strecke|dauer|bahnen|becken|höhenmeter|puls/i;
+const NUMERIC = /gewicht|weight|schlaf|sleep/i;
+/** Columns a table may already have, by the name they have here. */
+const KNOWN: Record<string, RegExp> = { Gewicht: /gewicht|weight|^kg/, Schlaf: /schlaf|sleep/ };
 
 /** Put rows into a table, newest day last. One row per day; new values replace old ones. */
 export function mergeLog(text: string, rows: LogRow[]): string {
   const lines = text.split("\n");
   const old = rawTables(text).find((t) => col(t.head, DATE_COL) >= 0);
-  const dateHead = old ? old.head[col(old.head, DATE_COL)] : "Datum";
-  const head = old ? [...old.head] : ["Datum"];
+  const dateHead = old ? old.head[col(old.head, DATE_COL)] : tx("Datum");
+  const head = old ? [...old.head] : [tx("Datum")];
+  // Existing columns keep their name, new ones get it in the chosen language.
+  rows = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k === "Datum" ? k : (head.find((h) => KNOWN[k]?.test(h.toLowerCase())) ?? tx(k)), v])) as LogRow);
   for (const r of rows) for (const k of Object.keys(r)) if (k !== "Datum" && r[k] && !head.includes(k)) head.push(k);
   const data: LogRow[] = (old?.rows ?? []).map((r) => Object.fromEntries([...head.map((h, i) => [h, r.cells[i] ?? ""]), ["Datum", isoIn(r.cells[head.indexOf(dateHead)]) ?? ""]]) as LogRow);
   for (const r of rows) {
@@ -39,7 +45,7 @@ export async function writeLog(name: string, intro: string, rows: LogRow[]) {
   const years = new Map<string, LogRow[]>();
   for (const r of rows) years.set(r.Datum.slice(0, 4), [...(years.get(r.Datum.slice(0, 4)) ?? []), r]);
   for (const [year, list] of years) {
-    const path = `Training/${name} ${year}.md`;
+    const path = ownFile((own) => `Training/${own(name)} ${year}.md`);
     if (useStore.getState().files.some((f) => f.path === path)) await setNoteText(path, mergeLog(await noteText(path), list));
     else {
       await api.writeNote(path, mergeLog(`${intro}\n`, list));

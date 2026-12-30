@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { readIcon } from "./frontmatter";
 import { findClozes, mapClozes } from "./miniMarkdown";
 import { formatMask, OCCLUSION_RE, parsePictureFrag } from "./occlusion";
+import { bothNames } from "./i18n";
 
 /**
  * Everything derived from the text of all notes: flashcards, tasks, tags.
@@ -42,8 +43,9 @@ export interface NoteInfo {
   tags: string[];
 }
 
-/** Folder that holds templates; its notes never produce cards or tasks. */
-export const TEMPLATE_DIR = "Vorlagen";
+const TEMPLATE_DIRS = bothNames("Vorlagen");
+/** In the folder that holds templates? Its notes never produce cards or tasks. */
+export const isTemplate = (path: string) => TEMPLATE_DIRS.some((d) => path.startsWith(d + "/"));
 
 /** FNV-1a → short id, stable as long as the card's question stays the same. */
 function hashId(s: string) {
@@ -72,7 +74,7 @@ export function parseNote(path: string, body: string) {
   const heads: string[] = [];
   let fence = false;
   let mathBlock = false;
-  const template = path.startsWith(TEMPLATE_DIR + "/");
+  const template = isTemplate(path);
 
   // YAML frontmatter: tags: [a, b] or tags: a, b
   if (lines[0] === "---") {

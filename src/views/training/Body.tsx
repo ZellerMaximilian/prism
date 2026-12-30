@@ -9,9 +9,10 @@ import { BodyPoint, fmtSleep, meanUntil, parseBody, parseSleep } from "../../tra
 import { writeLog } from "../../training/log";
 import { num } from "../../training/tables";
 import { fmtDate } from "../../training/workouts";
+import { LOCALE, tx, txErr } from "../../lib/i18n";
 
-const BODY_INTRO = "Körpergewicht und Schlaf. Prism zeigt die Werte unter „Training“.";
-const kilo = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString("de-DE")} kg`;
+const BODY_INTRO = tx("Körpergewicht und Schlaf. Prism zeigt die Werte unter „Training“.");
+const kilo = (n: number) => `${(Math.round(n * 10) / 10).toLocaleString(LOCALE)} kg`;
 const DAY = 86_400_000;
 
 export function Body({ notes }: { notes: { path: string; body: string; mtime: number }[] }) {
@@ -41,7 +42,7 @@ export function Body({ notes }: { notes: { path: string; body: string; mtime: nu
             trend={(date) => meanUntil(points, pick, date, 7)}
             format={format}
             onClick={({ p }) => openAt(p.path, 0)}
-            label={({ p }) => `${fmtDate(p.date)} · Ø 7 Tage ${format(meanUntil(points, pick, p.date, 7)!)}`}
+            label={({ p }) => tx`${fmtDate(p.date)} · Ø 7 Tage ${format(meanUntil(points, pick, p.date, 7)!)}`}
           />
         </div>
       </section>
@@ -55,27 +56,27 @@ export function Body({ notes }: { notes: { path: string; body: string; mtime: nu
         <div className="hint-box">
           <Scale size={18} />
           <div>
-            Trag oben Gewicht oder Schlaf ein. In einer Tagesnotiz zählen auch die Zeilen <code>Gewicht: 72,5</code> und <code>Schlaf: 7:30</code>.
+            {tx("Trag oben Gewicht oder Schlaf ein. In einer Tagesnotiz zählen auch die Zeilen")} <code>{tx("Gewicht: 72,5")}</code> {tx("und")} <code>{tx("Schlaf: 7:30")}</code>.
           </div>
         </div>
       ) : (
         <>
           <div className="stat-row">
-            {now !== null && <Stat label="Gewicht, Ø 7 Tage" value={kilo(now)} />}
-            {now !== null && before !== null && <Stat label="Veränderung in 30 Tagen" value={`${now >= before ? "+" : "−"}${kilo(Math.abs(now - before))}`} hint={`Vorher ${kilo(before)}`} />}
-            {s7 !== null && <Stat label="Schlaf, Ø 7 Tage" value={`${fmtSleep(s7)} Std.`} />}
-            {s30 !== null && <Stat label="Schlaf, Ø 30 Tage" value={`${fmtSleep(s30)} Std.`} />}
+            {now !== null && <Stat label={tx("Gewicht, Ø 7 Tage")} value={kilo(now)} />}
+            {now !== null && before !== null && <Stat label={tx("Veränderung in 30 Tagen")} value={`${now >= before ? "+" : "−"}${kilo(Math.abs(now - before))}`} hint={tx`Vorher ${kilo(before)}`} />}
+            {s7 !== null && <Stat label={tx("Schlaf, Ø 7 Tage")} value={tx`${fmtSleep(s7)} Std.`} />}
+            {s30 !== null && <Stat label={tx("Schlaf, Ø 30 Tage")} value={tx`${fmtSleep(s30)} Std.`} />}
           </div>
           <div className="seg sm">
-            {([[30, "30 Tage"], [90, "3 Monate"], [365, "1 Jahr"]] as const).map(([d, l]) => (
+            {([[30, tx("30 Tage")], [90, tx("3 Monate")], [365, tx("1 Jahr")]] as const).map(([d, l]) => (
               <button key={d} className={range === d ? "on" : ""} onClick={() => setRange(d)}>
                 {l}
               </button>
             ))}
           </div>
-          {chart("Gewicht", kg, kilo)}
-          {chart("Schlaf", sleep, (v) => `${fmtSleep(v)} Std.`, [0.25, 0.5, 1, 2])}
-          {!shown.length && <p className="rp-empty">In diesem Zeitraum gibt es keine Werte.</p>}
+          {chart(tx("Gewicht"), kg, kilo)}
+          {chart(tx("Schlaf"), sleep, (v) => tx`${fmtSleep(v)} Std.`, [0.25, 0.5, 1, 2])}
+          {!shown.length && <p className="rp-empty">{tx("In diesem Zeitraum gibt es keine Werte.")}</p>}
         </>
       )}
     </>
@@ -98,9 +99,9 @@ function Entry({ points }: { points: BodyPoint[] }) {
       await writeLog("Körper", BODY_INTRO, [{ Datum: date, Gewicht: w ? kilo(w) : "", Schlaf: h ? fmtSleep(h) : "" }]);
       setKg(null);
       setSleep(null);
-      useStore.getState().notify(`Werte vom ${fmtDate(date)} gespeichert`);
+      useStore.getState().notify(tx`Werte vom ${fmtDate(date)} gespeichert`);
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
     }
   };
   return (
@@ -111,17 +112,17 @@ function Entry({ points }: { points: BodyPoint[] }) {
         void save();
       }}
     >
-      <input className="inp" type="date" aria-label="Datum" value={date} max={isoDate(new Date())} onChange={(e) => (setDate(e.target.value), setKg(null), setSleep(null))} />
+      <input className="inp" type="date" aria-label={tx("Datum")} value={date} max={isoDate(new Date())} onChange={(e) => (setDate(e.target.value), setKg(null), setSleep(null))} />
       <label>
-        Gewicht
-        <input className="inp" inputMode="decimal" placeholder={last ? kilo(last) : "72,5 kg"} value={kg ?? (old?.kg ? kilo(old.kg) : "")} onChange={(e) => setKg(e.target.value)} />
+        {tx("Gewicht")}
+        <input className="inp" inputMode="decimal" placeholder={last ? kilo(last) : tx("72,5 kg")} value={kg ?? (old?.kg ? kilo(old.kg) : "")} onChange={(e) => setKg(e.target.value)} />
       </label>
       <label>
-        Schlaf
+        {tx("Schlaf")}
         <input className="inp" placeholder="7:30" value={sleep ?? (old?.sleep ? fmtSleep(old.sleep) : "")} onChange={(e) => setSleep(e.target.value)} />
       </label>
       <button className="btn sm" disabled={!ready}>
-        Speichern
+        {tx("Speichern")}
       </button>
     </form>
   );

@@ -2,13 +2,14 @@ import { create } from "zustand";
 import { api, Annotation, baseName, stem } from "../lib/api";
 import { registry } from "../editor/registry";
 import { useStore } from "../store";
+import { tx } from "../lib/i18n";
 
 export const COLORS = [
-  { id: "yellow", label: "Gelb", value: "#fcd34d" },
-  { id: "green", label: "Grün", value: "#86efac" },
-  { id: "blue", label: "Blau", value: "#93c5fd" },
+  { id: "yellow", label: tx("Gelb"), value: "#fcd34d" },
+  { id: "green", label: tx("Grün"), value: "#86efac" },
+  { id: "blue", label: tx("Blau"), value: "#93c5fd" },
   { id: "pink", label: "Pink", value: "#f9a8d4" },
-  { id: "purple", label: "Lila", value: "#c4b5fd" },
+  { id: "purple", label: tx("Lila"), value: "#c4b5fd" },
 ] as const;
 export const colorValue = (id: string) => COLORS.find((c) => c.id === id)?.value ?? COLORS[0].value;
 
@@ -57,7 +58,7 @@ export const useAnn = create<AnnState>((set, get) => ({
   },
   async remove(pdf, id) {
     if (isIpadAnn({ id })) {
-      useStore.getState().notify("Vom iPad – zum Löschen dort ausradieren");
+      useStore.getState().notify(tx("Vom iPad – zum Löschen dort ausradieren"));
       return;
     }
     await api.deleteAnnotation(id);
@@ -93,7 +94,7 @@ export const cleanPdfText = (s: string) =>
 const safeLabel = (s: string) => s.replace(/\|/g, "/").replace(/\[/g, "(").replace(/\]/g, ")").replace(/\s+/g, " ").trim();
 
 /** Link to an annotation whose visible text is the marked passage. */
-const textLink = (ann: Annotation) => `[[${baseName(ann.pdf)}#ann=${ann.id}|${safeLabel(ann.text) || `S. ${ann.page}`}]]`;
+const textLink = (ann: Annotation) => `[[${baseName(ann.pdf)}#ann=${ann.id}|${safeLabel(ann.text) || tx`S. ${ann.page}`}]]`;
 
 /**
  * Last text copied from a PDF. When the same text is pasted into a note, it becomes a link to that spot.
@@ -117,13 +118,13 @@ export function copyAsLink(text: string, ann: Promise<Annotation>) {
 }
 
 /** Link back to an annotation, e.g. [[Skript.pdf#ann=ab12|Skript S. 3]]. */
-const annLink = (ann: Annotation) => `[[${baseName(ann.pdf)}#ann=${ann.id}|${stem(baseName(ann.pdf)).replace(/\.pdf$/i, "")}, S. ${ann.page}]]`;
+const annLink = (ann: Annotation) => tx`[[${baseName(ann.pdf)}#ann=${ann.id}|${stem(baseName(ann.pdf)).replace(/\.pdf$/i, "")}, S. ${ann.page}]]`;
 
 /** Insert a quote of the annotation into the note last used for writing. */
 export function quoteIntoNote(ann: Annotation, imagePath?: string) {
   const target = registry.target();
   if (!target) {
-    useStore.getState().notify("Öffne zuerst eine Notiz daneben (⌘\\ teilt die Ansicht), um zu zitieren.");
+    useStore.getState().notify(tx("Öffne zuerst eine Notiz daneben (⌘\\ teilt die Ansicht), um zu zitieren."));
     return false;
   }
   const lines: string[] = [];
@@ -134,6 +135,6 @@ export function quoteIntoNote(ann: Annotation, imagePath?: string) {
   }
   if (ann.comment) lines.push("", ann.comment);
   registry.insertBlock(target.view, lines.join("\n"));
-  useStore.getState().notify(`In „${stem(target.path)}“ eingefügt`);
+  useStore.getState().notify(tx`In „${stem(target.path)}“ eingefügt`);
   return true;
 }

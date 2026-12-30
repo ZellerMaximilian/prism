@@ -34,6 +34,7 @@ import { cardFromAnnotation, coverArea } from "./cards";
 import { api, Annotation, Rect } from "../lib/api";
 import { useStore } from "../store";
 import { COLORS, anchorFor, cleanPdfText, colorValue, copyAsLink, isIpadAnn, newAnnotation, quoteIntoNote, useAnn } from "./annStore";
+import { tx, txErr } from "../lib/i18n";
 
 
 type Tool = "select" | "area" | "note";
@@ -158,7 +159,7 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
       try {
         await show();
       } catch (e) {
-        if (!cancelled) setError(String(e));
+        if (!cancelled) setError(txErr(e));
       }
       busy = false;
     })();
@@ -392,7 +393,7 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
       window.getSelection()?.removeAllRanges();
     }
     copyAsLink(p.text, anchorFor({ pdf: path, page: p.page, rects: p.rects, text: p.text }, color));
-    useStore.getState().notify("Kopiert – in einer Notiz mit ⌘V als Link einfügen");
+    useStore.getState().notify(tx("Kopiert – in einer Notiz mit ⌘V als Link einfügen"));
     setPop(null);
     return true;
   };
@@ -474,13 +475,13 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
     <div className="flex h-full min-h-0 flex-col" onMouseDown={() => useStore.getState().focusPane(pane)}>
       <div className="pdf-toolbar">
         <div className="flex items-center gap-0.5">
-          <ToolBtn on={tool === "select"} onClick={() => setTool("select")} title="Text markieren (Auswahl)">
+          <ToolBtn on={tool === "select"} onClick={() => setTool("select")} title={tx("Text markieren (Auswahl)")}>
             <MousePointer2 size={15} />
           </ToolBtn>
-          <ToolBtn on={tool === "area"} onClick={() => setTool("area")} title="Bereich ausschneiden → als Bild in Notiz">
+          <ToolBtn on={tool === "area"} onClick={() => setTool("area")} title={tx("Bereich ausschneiden → als Bild in Notiz")}>
             <SquareDashed size={15} />
           </ToolBtn>
-          <ToolBtn on={tool === "note"} onClick={() => setTool("note")} title="Notiz an Stelle anheften">
+          <ToolBtn on={tool === "note"} onClick={() => setTool("note")} title={tx("Notiz an Stelle anheften")}>
             <StickyNote size={15} />
           </ToolBtn>
           <div className="pdf-colors flex items-center gap-0.5">
@@ -503,7 +504,7 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
               <input
                 ref={searchInput}
                 value={search.q}
-                placeholder="Im PDF suchen …"
+                placeholder={tx("Im PDF suchen …")}
                 onChange={(e) => void runSearch(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -516,32 +517,32 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
               <span className="tabular-nums">
                 {search.q.trim() ? `${search.matches.length ? search.cur + 1 : 0}/${search.matches.length}` : ""}
               </span>
-              <button className="icon-btn sm" title="Vorheriger Treffer (⇧↵)" onClick={() => stepSearch(-1)}>
+              <button className="icon-btn sm" title={tx("Vorheriger Treffer (⇧↵)")} onClick={() => stepSearch(-1)}>
                 <ChevronUp size={13} />
               </button>
-              <button className="icon-btn sm" title="Nächster Treffer (↵)" onClick={() => stepSearch(1)}>
+              <button className="icon-btn sm" title={tx("Nächster Treffer (↵)")} onClick={() => stepSearch(1)}>
                 <ChevronDown size={13} />
               </button>
-              <button className="icon-btn sm" title="Suche schließen (esc)" onClick={() => setSearch((s) => ({ ...s, open: false }))}>
+              <button className="icon-btn sm" title={tx("Suche schließen (esc)")} onClick={() => setSearch((s) => ({ ...s, open: false }))}>
                 <X size={13} />
               </button>
             </div>
           ) : (
-            <ToolBtn onClick={openSearch} title="Im PDF suchen (⌘F)">
+            <ToolBtn onClick={openSearch} title={tx("Im PDF suchen (⌘F)")}>
               <Search size={14} />
             </ToolBtn>
           )}
           <ToolBtn
             on={writing}
-            onClick={() => void toggleLecture(path, pane).catch((e) => useStore.getState().notify(String(e)))}
-            title={writing ? "Mitschreiben beenden" : "Mitschreiben: Notiz daneben, jeder Absatz merkt sich die Seite"}
+            onClick={() => void toggleLecture(path, pane).catch((e) => useStore.getState().notify(txErr(e)))}
+            title={writing ? tx("Mitschreiben beenden") : tx("Mitschreiben: Notiz daneben, jeder Absatz merkt sich die Seite")}
           >
             <NotebookPen size={15} />
           </ToolBtn>
-          <ToolBtn on={onIpad} onClick={() => void toggleIpad(path, onIpad)} title={onIpad ? "Im iPad-Ordner – klicken zum Zurückholen" : "Aufs iPad legen (OneDrive)"}>
+          <ToolBtn on={onIpad} onClick={() => void toggleIpad(path, onIpad)} title={onIpad ? tx("Im iPad-Ordner – klicken zum Zurückholen") : tx("Aufs iPad legen (OneDrive)")}>
             <Tablet size={15} />
           </ToolBtn>
-          <ToolBtn onClick={() => void summarizeAnnotations(path)} title="Zusammenfassung aller Markierungen als Notiz">
+          <ToolBtn onClick={() => void summarizeAnnotations(path)} title={tx("Zusammenfassung aller Markierungen als Notiz")}>
             <ListChecks size={15} />
           </ToolBtn>
           <div className="mx-1 h-4 w-px bg-[var(--border)]" />
@@ -549,13 +550,13 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
             {current} / {sizes.length || "–"}
           </span>
           <div className="mx-2 h-4 w-px bg-[var(--border)]" />
-          <ToolBtn onClick={() => zoomTo(scale / 1.15)} title="Verkleinern (⌘−)">
+          <ToolBtn onClick={() => zoomTo(scale / 1.15)} title={tx("Verkleinern (⌘−)")}>
             <Minus size={14} />
           </ToolBtn>
-          <button className="w-12 rounded px-1 py-0.5 tabular-nums hover:bg-[var(--hover)]" onClick={fitWidth} title="An Breite anpassen (⌘0)">
+          <button className="w-12 rounded px-1 py-0.5 tabular-nums hover:bg-[var(--hover)]" onClick={fitWidth} title={tx("An Breite anpassen (⌘0)")}>
             {Math.round(scale * 100)}%
           </button>
-          <ToolBtn onClick={() => zoomTo(scale * 1.15)} title="Vergrößern (⌘+)">
+          <ToolBtn onClick={() => zoomTo(scale * 1.15)} title={tx("Vergrößern (⌘+)")}>
             <Plus size={14} />
           </ToolBtn>
         </div>
@@ -574,7 +575,7 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
           if (!(e.target as HTMLElement).closest(".ann")) useAnn.getState().select(path, null);
         }}
       >
-        {error && <div className="p-8 text-sm text-red-500">PDF konnte nicht geöffnet werden: {error}</div>}
+        {error && <div className="p-8 text-sm text-red-500">{tx("PDF konnte nicht geöffnet werden:")} {error}</div>}
         {doc &&
           scale > 0 &&
           sizes.map((s, i) => (
@@ -601,18 +602,18 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
             {COLORS.map((c) => (
               <button
                 key={c.id}
-                title={`Markieren: ${c.label}`}
+                title={tx`Markieren: ${c.label}`}
                 className="color-dot"
                 style={{ background: c.value }}
                 onClick={() => createFromSelection("highlight", c.id)}
               />
             ))}
             <div className="mx-1 h-4 w-px bg-[var(--border)]" />
-            <PopBtn title="Unterstreichen" onClick={() => createFromSelection("underline")}>
+            <PopBtn title={tx("Unterstreichen")} onClick={() => createFromSelection("underline")}>
               <Underline size={14} />
             </PopBtn>
             <PopBtn
-              title="Kommentieren"
+              title={tx("Kommentieren")}
               onClick={async () => {
                 const a = await createFromSelection("highlight");
                 if (a) {
@@ -625,16 +626,16 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
               <MessageSquarePlus size={14} />
             </PopBtn>
             <PopBtn
-              title="Markieren und in Notiz zitieren"
+              title={tx("Markieren und in Notiz zitieren")}
               onClick={async () => {
                 const a = await createFromSelection("highlight");
                 if (a) quoteIntoNote(a);
               }}
-              label="Zitieren"
+              label={tx("Zitieren")}
             >
               <Quote size={14} />
             </PopBtn>
-            <PopBtn title="Als Link kopieren (⌘C) – in Notiz mit ⌘V einfügen" onClick={() => copySelection(pop)} label="Link">
+            <PopBtn title={tx("Als Link kopieren (⌘C) – in Notiz mit ⌘V einfügen")} onClick={() => copySelection(pop)} label="Link">
               <Copy size={14} />
             </PopBtn>
           </div>
@@ -677,17 +678,17 @@ function AnnPopover({ ann, scroller }: { ann: Annotation; scroller: React.RefObj
       ))}
       {!ipad && <div className="mx-1 h-4 w-px bg-[var(--border)]" />}
       {!ipad && (ann.kind === "highlight" || ann.kind === "underline") && (
-        <PopBtn title="Unterstreichen / Markieren" onClick={() => update({ kind: ann.kind === "underline" ? "highlight" : "underline" })}>
+        <PopBtn title={tx("Unterstreichen / Markieren")} onClick={() => update({ kind: ann.kind === "underline" ? "highlight" : "underline" })}>
           {ann.kind === "underline" ? <Highlighter size={14} /> : <Underline size={14} />}
         </PopBtn>
       )}
       {ann.kind === "link" && (
-        <PopBtn title="Farbig markieren" onClick={() => update({ kind: "highlight" })}>
+        <PopBtn title={tx("Farbig markieren")} onClick={() => update({ kind: "highlight" })}>
           <Highlighter size={14} />
         </PopBtn>
       )}
       <PopBtn
-        title="Kommentieren"
+        title={tx("Kommentieren")}
         onClick={() => {
           useAnn.getState().set({ editing: ann.id });
           useStore.getState().set({ rightOpen: true });
@@ -695,32 +696,32 @@ function AnnPopover({ ann, scroller }: { ann: Annotation; scroller: React.RefObj
       >
         <MessageSquarePlus size={14} />
       </PopBtn>
-      <PopBtn title="In Notiz zitieren" onClick={() => (ann.kind === "area" ? void quoteArea(ann) : quoteIntoNote(ann))} label="Zitieren">
+      <PopBtn title={tx("In Notiz zitieren")} onClick={() => (ann.kind === "area" ? void quoteArea(ann) : quoteIntoNote(ann))} label={tx("Zitieren")}>
         <Quote size={14} />
       </PopBtn>
       {ann.text && (
         <PopBtn
-          title="Als Link kopieren – in Notiz mit ⌘V einfügen"
+          title={tx("Als Link kopieren – in Notiz mit ⌘V einfügen")}
           onClick={() => {
             void navigator.clipboard.writeText(ann.text);
             copyAsLink(ann.text, Promise.resolve(ann));
-            useStore.getState().notify("Kopiert – in einer Notiz mit ⌘V als Link einfügen");
+            useStore.getState().notify(tx("Kopiert – in einer Notiz mit ⌘V als Link einfügen"));
           }}
           label="Link"
         >
           <Copy size={14} />
         </PopBtn>
       )}
-      <PopBtn title="Karteikarte aus dieser Stelle" onClick={() => setQuestion((q) => (q === null ? "" : null))} label="Karte">
+      <PopBtn title={tx("Karteikarte aus dieser Stelle")} onClick={() => setQuestion((q) => (q === null ? "" : null))} label={tx("Karte")}>
         <GraduationCap size={14} />
       </PopBtn>
       {ann.kind === "area" && (
-        <PopBtn title="Teile abdecken und abfragen" onClick={() => void coverArea(ann).catch((e) => useStore.getState().notify(String(e)))} label="Abdecken">
+        <PopBtn title={tx("Teile abdecken und abfragen")} onClick={() => void coverArea(ann).catch((e) => useStore.getState().notify(txErr(e)))} label={tx("Abdecken")}>
           <EyeOff size={14} />
         </PopBtn>
       )}
       {!ipad && (
-        <PopBtn title="Löschen (⌫)" onClick={() => void useAnn.getState().remove(ann.pdf, ann.id)}>
+        <PopBtn title={tx("Löschen (⌫)")} onClick={() => void useAnn.getState().remove(ann.pdf, ann.id)}>
           <Trash2 size={14} />
         </PopBtn>
       )}
@@ -729,7 +730,7 @@ function AnnPopover({ ann, scroller }: { ann: Annotation; scroller: React.RefObj
           <input
             autoFocus
             value={question}
-            placeholder="Frage – Antwort ist die markierte Stelle"
+            placeholder={tx("Frage – Antwort ist die markierte Stelle")}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") setQuestion(null);
@@ -818,9 +819,9 @@ const PdfPage = memo(function PdfPage({ doc, num, size, scale, tool, anns, selec
       setRenderError(null);
       setLayerReady((n) => n + 1);
       } catch (e) {
-        const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+        const msg = e instanceof Error ? `${e.name}: ${e.message}` : txErr(e);
         if (!cancelled && !/cancel/i.test(msg)) {
-          console.error("PDF-Seite", num, e);
+          console.error(tx("PDF-Seite"), num, e);
           setRenderError(msg);
         }
       }
@@ -963,7 +964,7 @@ const PdfPage = memo(function PdfPage({ doc, num, size, scale, tool, anns, selec
         />
       )}
       <div className="pdf-pagenum">{num}</div>
-      {renderError && <div className="absolute inset-x-4 top-4 z-10 rounded bg-red-50 p-2 text-xs text-red-700">Seite konnte nicht gerendert werden: {renderError}</div>}
+      {renderError && <div className="absolute inset-x-4 top-4 z-10 rounded bg-red-50 p-2 text-xs text-red-700">{tx("Seite konnte nicht gerendert werden:")} {renderError}</div>}
     </div>
   );
 });
@@ -983,7 +984,7 @@ function AnnShape({ a, on, flash, onSelect }: { a: Annotation; on: boolean; flas
         className={cls}
         style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, background: c }}
         onMouseDown={pick}
-        title={a.comment || "Notiz"}
+        title={a.comment || tx("Notiz")}
       >
         <StickyNote size={13} />
       </div>

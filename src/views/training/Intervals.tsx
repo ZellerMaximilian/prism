@@ -2,6 +2,7 @@ import { Plus, X } from "lucide-react";
 import { SportLog } from "../../training/cardio";
 import { average, best, fmtSplit, Interval, parseIntervals } from "../../training/intervals";
 import { fmtDate } from "../../training/workouts";
+import { tx } from "../../lib/i18n";
 
 /** What is typed into the form for one series. */
 export interface IntervalDraft {
@@ -14,7 +15,7 @@ const emptyInterval = (size: string): IntervalDraft => ({ n: "", size, times: ""
 export const intervalDraft = (i: Interval): IntervalDraft => ({ n: String(i.n), size: i.label, times: i.times.map(fmtSplit).join(", "), rest: i.rest });
 /** Read with the same rules as a table cell. */
 export const readIntervals = (ds: IntervalDraft[]) =>
-  ds.flatMap((d) => parseIntervals(`${d.n.trim()} × ${d.size.trim()}: ${d.times.trim()}${d.rest.trim() ? ` (Pause ${d.rest.trim()})` : ""}`.replace(/;/g, ",")));
+  ds.flatMap((d) => parseIntervals(`${d.n.trim()} × ${d.size.trim()}: ${d.times.trim()}${d.rest.trim() ? tx` (Pause ${d.rest.trim()})` : ""}`.replace(/;/g, ",")));
 
 export function IntervalFields({ list, size, set }: { list: IntervalDraft[]; size: string; set(l: IntervalDraft[]): void }) {
   const patch = (i: number, p: Partial<IntervalDraft>) => set(list.map((d, j) => (j === i ? { ...d, ...p } : d)));
@@ -24,25 +25,25 @@ export function IntervalFields({ list, size, set }: { list: IntervalDraft[]; siz
         const times = readIntervals([d])[0]?.times ?? [];
         return (
           <div key={i} className="interval-row">
-            <input aria-label="Anzahl" className="inp" inputMode="numeric" placeholder="8" value={d.n} autoFocus={!d.n} onChange={(e) => patch(i, { n: e.target.value })} />
+            <input aria-label={tx("Anzahl")} className="inp" inputMode="numeric" placeholder="8" value={d.n} autoFocus={!d.n} onChange={(e) => patch(i, { n: e.target.value })} />
             <span>×</span>
-            <input aria-label="Strecke oder Zeit" className="inp" placeholder={size} value={d.size} onChange={(e) => patch(i, { size: e.target.value })} />
-            <input aria-label="Zeiten" className="inp times" placeholder="Zeiten: 1:45, 1:43, 1:44 …" value={d.times} onChange={(e) => patch(i, { times: e.target.value })} />
-            <input aria-label="Pause" className="inp" placeholder="Pause 20 s" value={d.rest} onChange={(e) => patch(i, { rest: e.target.value.replace(/^pause\s*/i, "") })} />
-            <button type="button" className="icon-btn sm" title="Serie entfernen" onClick={() => set(list.filter((_, j) => j !== i))}>
+            <input aria-label={tx("Strecke oder Zeit")} className="inp" placeholder={size} value={d.size} onChange={(e) => patch(i, { size: e.target.value })} />
+            <input aria-label={tx("Zeiten")} className="inp times" placeholder={tx("Zeiten: 1:45, 1:43, 1:44 …")} value={d.times} onChange={(e) => patch(i, { times: e.target.value })} />
+            <input aria-label={tx("Pause")} className="inp" placeholder={tx("Pause 20 s")} value={d.rest} onChange={(e) => patch(i, { rest: e.target.value.replace(/^pause\s*/i, "") })} />
+            <button type="button" className="icon-btn sm" title={tx("Serie entfernen")} onClick={() => set(list.filter((_, j) => j !== i))}>
               <X size={13} />
             </button>
             {!!times.length && (
               <span className="interval-sum">
-                Ø {fmtSplit(average(times)!)} · beste {fmtSplit(best(times)!)}
-                {d.n && times.length !== Number(d.n) ? ` · ${times.length} von ${d.n} Zeiten` : ""}
+                {tx("Ø")} {fmtSplit(average(times)!)} {tx("· beste")} {fmtSplit(best(times)!)}
+                {d.n && times.length !== Number(d.n) ? tx` · ${times.length} von ${d.n} Zeiten` : ""}
               </span>
             )}
           </div>
         );
       })}
       <button type="button" className="link-btn" onClick={() => set([...list, emptyInterval(size)])}>
-        <Plus size={12} /> {list.length ? "Weitere Serie" : "Intervalle hinzufügen"}
+        <Plus size={12} /> {list.length ? tx("Weitere Serie") : tx("Intervalle hinzufügen")}
       </button>
     </div>
   );
@@ -66,16 +67,16 @@ export function IntervalBars({ list }: { list: Interval[] }) {
               </b>
               {!!s.times.length && (
                 <span>
-                  Ø {fmtSplit(average(s.times)!)} · beste {fmtSplit(lo)}
-                  {hi > lo ? ` · Spanne ${fmtSplit(hi - lo)}` : ""}
+                  {tx("Ø")} {fmtSplit(average(s.times)!)} {tx("· beste")} {fmtSplit(lo)}
+                  {hi > lo ? tx` · Spanne ${fmtSplit(hi - lo)}` : ""}
                 </span>
               )}
-              {s.rest && <span>Pause {s.rest}</span>}
+              {s.rest && <span>{tx("Pause")} {s.rest}</span>}
             </div>
             {s.times.length > 1 && (
               <div className="interval-bars">
                 {s.times.map((t, k) => (
-                  <div key={k} title={`${k + 1}. Wiederholung: ${fmtSplit(t)}, ${fmtSplit(Math.abs(t - avg))} ${t > avg ? "langsamer" : "schneller"} als der Schnitt`} className={t === lo ? "top" : ""}>
+                  <div key={k} title={tx`${k + 1}. Wiederholung: ${fmtSplit(t)}, ${fmtSplit(Math.abs(t - avg))} ${t > avg ? tx("langsamer") : tx("schneller")} als der Schnitt`} className={t === lo ? "top" : ""}>
                     <div>
                       <i className={t > avg ? "slow" : ""} style={{ height: `${(Math.abs(t - avg) / most) * 50}%` }} />
                     </div>
@@ -99,15 +100,15 @@ export function IntervalHistory({ log }: { log: SportLog }) {
   if (!groups.size) return null;
   return (
     <>
-      <h4 className="interval-title">Intervalle</h4>
+      <h4 className="interval-title">{tx("Intervalle")}</h4>
       <table className="wo-table">
         <thead>
           <tr>
-            <th>Serie</th>
-            <th>Datum</th>
-            <th>Ø</th>
-            <th>Beste</th>
-            <th>vs. davor</th>
+            <th>{tx("Serie")}</th>
+            <th>{tx("Datum")}</th>
+            <th>{tx("Ø")}</th>
+            <th>{tx("Beste")}</th>
+            <th>{tx("vs. davor")}</th>
           </tr>
         </thead>
         <tbody>
@@ -123,7 +124,7 @@ export function IntervalHistory({ log }: { log: SportLog }) {
                     <td>{fmtDate(x.date)}</td>
                     <td>{fmtSplit(x.avg)}</td>
                     <td>{fmtSplit(x.top)}</td>
-                    <td>{d === null ? "–" : Math.abs(d) < 1 / 600 ? "gleich" : <span className={d < 0 ? "up" : "down"}>{d < 0 ? "−" : "+"}{fmtSplit(Math.abs(d))}</span>}</td>
+                    <td>{d === null ? "–" : Math.abs(d) < 1 / 600 ? tx("gleich") : <span className={d < 0 ? "up" : "down"}>{d < 0 ? "−" : "+"}{fmtSplit(Math.abs(d))}</span>}</td>
                   </tr>
                 );
               })

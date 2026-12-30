@@ -33,6 +33,7 @@ import { PrismMark } from "./Logo";
 import { EmojiPicker } from "./EmojiPicker";
 import { setIcon } from "../lib/icons";
 import { ContextMenu, MenuItem } from "./ContextMenu";
+import { LOCALE, tx, txErr } from "../lib/i18n";
 
 const loadExpanded = (): Set<string> => {
   try {
@@ -44,7 +45,7 @@ const loadExpanded = (): Set<string> => {
 
 export async function newNote(dir = "") {
   const s = useStore.getState();
-  const path = await api.createNote(dir);
+  const path = await api.createNote(dir, tx("Unbenannt"));
   await s.refreshTree();
   s.set({ focusTitle: path });
   s.openFile(path);
@@ -57,7 +58,7 @@ export async function openDaily() {
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const path = `Daily/${iso}.md`;
   if (!s.files.some((f) => f.path === path)) {
-    const title = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const title = d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const { dailyTemplate } = await import("../lib/templates");
     await api.createNote("Daily", iso, await dailyTemplate(title));
     await s.refreshTree();
@@ -66,7 +67,7 @@ export async function openDaily() {
 }
 
 export async function importPdfs(dir = "") {
-  const picked = await open({ multiple: true, filters: [{ name: "PDF oder draw.io-Diagramm", extensions: ["pdf", "drawio", "dio"] }] });
+  const picked = await open({ multiple: true, filters: [{ name: tx("PDF oder draw.io-Diagramm"), extensions: ["pdf", "drawio", "dio"] }] });
   if (!picked) return;
   const list = Array.isArray(picked) ? picked : [picked];
   const added = await api.importFiles(list, dir);
@@ -75,14 +76,14 @@ export async function importPdfs(dir = "") {
 }
 
 export async function switchVault() {
-  const picked = await open({ directory: true, title: "Vault-Ordner wählen" });
+  const picked = await open({ directory: true, title: tx("Vault-Ordner wählen") });
   if (typeof picked !== "string") return;
   try {
     const v = await api.openVault(picked);
     useStore.getState().set({ panes: [{ tabs: [], active: null }], focusedPane: 0, live: {} });
     await useStore.getState().setVault(v);
   } catch (e) {
-    useStore.getState().notify(String(e));
+    useStore.getState().notify(txErr(e));
   }
 }
 
@@ -143,7 +144,7 @@ export function Sidebar() {
       await moveFile(from, to);
       expand(toDir);
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
     }
   };
 
@@ -158,46 +159,46 @@ export function Sidebar() {
     try {
       await moveFile(entry.path, to);
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
     }
   };
 
   const menuItems = (entry: Entry | null): MenuItem[] => {
     const dir = entry ? (entry.kind === "dir" ? entry.path : dirName(entry.path)) : "";
     const items: MenuItem[] = [
-      { label: "Neue Notiz", action: () => (expand(dir), void newNote(dir)) },
+      { label: tx("Neue Notiz"), action: () => (expand(dir), void newNote(dir)) },
       {
-        label: "Neuer Ordner",
+        label: tx("Neuer Ordner"),
         action: async () => {
-          const p = await api.createFolder(dir, "Neuer Ordner");
+          const p = await api.createFolder(dir, tx("Neuer Ordner"));
           await useStore.getState().refreshTree();
           expand(dir);
           setRenaming(p);
         },
       },
-      { label: "PDF oder Diagramm importieren …", action: () => (expand(dir), void importPdfs(dir)) },
+      { label: tx("PDF oder Diagramm importieren …"), action: () => (expand(dir), void importPdfs(dir)) },
     ];
     if (entry) {
       items.push({ separator: true });
-      if (entry.kind === "dir") items.push({ label: "Als Fach öffnen", action: () => useStore.getState().openFile(`prism:fach/${entry.path}`) });
-      else items.push({ label: "Daneben öffnen", action: () => useStore.getState().openFile(entry.path, { pane: "other" }) });
-      items.push({ label: "Umbenennen", action: () => setRenaming(entry.path) });
+      if (entry.kind === "dir") items.push({ label: tx("Als Fach öffnen"), action: () => useStore.getState().openFile(`prism:fach/${entry.path}`) });
+      else items.push({ label: tx("Daneben öffnen"), action: () => useStore.getState().openFile(entry.path, { pane: "other" }) });
+      items.push({ label: tx("Umbenennen"), action: () => setRenaming(entry.path) });
       if (entry.kind === "note")
         items.push(
-          { label: icons[entry.path] ? "Icon ändern" : "Icon hinzufügen", action: () => setPicker({ x: menu?.x ?? 100, y: menu?.y ?? 100, path: entry.path }) },
-          { label: "Frühere Versionen", action: () => useStore.getState().openFile(`prism:versionen/${entry.path}`) },
+          { label: icons[entry.path] ? tx("Icon ändern") : tx("Icon hinzufügen"), action: () => setPicker({ x: menu?.x ?? 100, y: menu?.y ?? 100, path: entry.path }) },
+          { label: tx("Frühere Versionen"), action: () => useStore.getState().openFile(`prism:versionen/${entry.path}`) },
         );
       if (entry.kind === "pdf")
-        items.push({ label: entry.ipad ? "Vom iPad zurückholen" : "Aufs iPad legen", action: () => void toggleIpad(entry.path, !!entry.ipad) });
+        items.push({ label: entry.ipad ? tx("Vom iPad zurückholen") : tx("Aufs iPad legen"), action: () => void toggleIpad(entry.path, !!entry.ipad) });
       items.push({
-        label: "In den Papierkorb",
+        label: tx("In den Papierkorb"),
         danger: true,
         action: () => deletePath(entry.path),
       });
     }
     else items.push({ separator: true }, {
-        label: "iPad-Ordner wählen …",
-        action: () => void chooseIpadFolder().catch((e) => useStore.getState().notify(String(e))),
+        label: tx("iPad-Ordner wählen …"),
+        action: () => void chooseIpadFolder().catch((e) => useStore.getState().notify(txErr(e))),
       }, {
         label: "Backup …",
         action: () => useStore.getState().openFile("prism:backup"),
@@ -235,10 +236,10 @@ export function Sidebar() {
             ) : (
               <>
                 <span className="truncate">{label}</span>
-                {e.ipad && <Tablet size={12} className="shrink-0 text-[var(--fg-muted)]" aria-label="Im iPad-Ordner" />}
+                {e.ipad && <Tablet size={12} className="shrink-0 text-[var(--fg-muted)]" aria-label={tx("Im iPad-Ordner")} />}
                 <button
                   className="row-more"
-                  title="Mehr (Umbenennen, Löschen …)"
+                  title={tx("Mehr (Umbenennen, Löschen …)")}
                   onPointerDown={(ev) => ev.stopPropagation()}
                   onClick={(ev) => {
                     ev.stopPropagation();
@@ -259,42 +260,42 @@ export function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-top" data-tauri-drag-region>
-        <button className="icon-btn" title="Seitenleiste ausblenden (⌘⇧S)" onClick={() => useStore.getState().set({ sidebarOpen: false })}>
+        <button className="icon-btn" title={tx("Seitenleiste ausblenden (⌘⇧S)")} onClick={() => useStore.getState().set({ sidebarOpen: false })}>
           <PanelLeftClose size={16} />
         </button>
       </div>
       <div className="px-2 pb-2">
-        <button className="vault-name" title={`${vault ?? ""}\nKlicken, um einen anderen Vault zu öffnen`} onClick={() => void switchVault()}>
+        <button className="vault-name" title={tx`${vault ?? ""}\nKlicken, um einen anderen Vault zu öffnen`} onClick={() => void switchVault()}>
           <PrismMark />
           <span className="truncate">{vault ? baseName(vault) : "Prism"}</span>
           <ChevronsUpDown size={13} className="ml-auto shrink-0 text-[var(--fg-muted)]" />
         </button>
         <button className="side-action" onClick={() => useStore.getState().set({ paletteOpen: true })}>
-          <Search size={15} /> Suchen <kbd>⌘K</kbd>
+          <Search size={15} /> {tx("Suchen")} <kbd>⌘K</kbd>
         </button>
         <button className="side-action" onClick={() => void openDaily()}>
-          <CalendarDays size={15} /> Heute
+          <CalendarDays size={15} /> {tx("Heute")}
         </button>
         <SideNav />
       </div>
       <div className="flex items-center justify-between px-3 pb-1 pt-2">
-        <span className="section-label">Dateien</span>
+        <span className="section-label">{tx("Dateien")}</span>
         <div className="flex gap-0.5">
-          <button className="icon-btn sm" title="Neue Notiz (⌘N)" onClick={() => void newNote()}>
+          <button className="icon-btn sm" title={tx("Neue Notiz (⌘N)")} onClick={() => void newNote()}>
             <FilePlus2 size={14} />
           </button>
           <button
             className="icon-btn sm"
-            title="Neuer Ordner"
+            title={tx("Neuer Ordner")}
             onClick={async () => {
-              const p = await api.createFolder("", "Neuer Ordner");
+              const p = await api.createFolder("", tx("Neuer Ordner"));
               await useStore.getState().refreshTree();
               setRenaming(p);
             }}
           >
             <FolderPlus size={14} />
           </button>
-          <button className="icon-btn sm" title="PDF oder Diagramm importieren" onClick={() => void importPdfs()}>
+          <button className="icon-btn sm" title={tx("PDF oder Diagramm importieren")} onClick={() => void importPdfs()}>
             <FileUp size={14} />
           </button>
         </div>
@@ -309,7 +310,7 @@ export function Sidebar() {
         data-drop="tree:"
       >
         {renderEntries(tree, 0)}
-        {!tree.length && <div className="px-4 py-6 text-xs text-[var(--fg-muted)]">Noch leer. Leg eine Notiz an oder importiere ein PDF.</div>}
+        {!tree.length && <div className="px-4 py-6 text-xs text-[var(--fg-muted)]">{tx("Noch leer. Leg eine Notiz an oder importiere ein PDF.")}</div>}
       </div>
       {picker && (
         <EmojiPicker
@@ -328,9 +329,9 @@ export function Sidebar() {
 /** Views in the sidebar; which ones show up is set in the settings. */
 export const NAV = [
   { path: "prism:start", label: "Start", Icon: House },
-  { path: "prism:fach", label: "Fächer", Icon: LibraryBig },
-  { path: "prism:lernen", label: "Lernen", Icon: GraduationCap },
-  { path: "prism:aufgaben", label: "Aufgaben", Icon: CheckSquare },
+  { path: "prism:fach", label: tx("Fächer"), Icon: LibraryBig },
+  { path: "prism:lernen", label: tx("Lernen"), Icon: GraduationCap },
+  { path: "prism:aufgaben", label: tx("Aufgaben"), Icon: CheckSquare },
   { path: "prism:training", label: "Training", Icon: Dumbbell },
   { path: "prism:graph", label: "Graph", Icon: Network },
 ];

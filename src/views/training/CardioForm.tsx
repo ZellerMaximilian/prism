@@ -10,6 +10,7 @@ import { fmtDate } from "../../training/workouts";
 import { formatIntervals, intervalKm } from "../../training/intervals";
 import { IntervalDraft, intervalDraft, IntervalFields, readIntervals } from "./Intervals";
 import { SportIcon } from "./SportIcon";
+import { comma, tx, txErr } from "../../lib/i18n";
 
 interface Draft {
   name: string;
@@ -22,7 +23,7 @@ interface Draft {
   intervals: IntervalDraft[];
   note: string;
 }
-const text = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+const text = (n: number | null) => (n === null ? "" : comma(String(n)));
 
 const toDraft = (a: Activity): Draft => ({
   name: a.name,
@@ -65,19 +66,19 @@ function read(d: Draft, prev: Activity | null): Activity {
 function toTable(rows: Activity[]) {
   const cols: [string, (a: Activity) => string][] = [
     ["Sport", (a) => a.name],
-    ["Bahnen", (a) => text(a.laps)],
-    ["Becken", (a) => (a.pool ? `${text(a.pool)} m` : "")],
-    ["Strecke", (a) => (a.km ? fmtDist(a.km, a.sport) : "")],
-    ["Dauer", (a) => (a.min ? fmtClock(a.min) : "")],
-    ["Höhenmeter", (a) => text(a.climb)],
-    ["Puls", (a) => text(a.pulse)],
-    ["Intervalle", (a) => formatIntervals(a.intervals)],
-    ["Notiz", (a) => a.note.replace(/\|/g, "/")],
+    [tx("Bahnen"), (a) => text(a.laps)],
+    [tx("Becken"), (a) => (a.pool ? `${text(a.pool)} m` : "")],
+    [tx("Strecke"), (a) => (a.km ? fmtDist(a.km, a.sport) : "")],
+    [tx("Dauer"), (a) => (a.min ? fmtClock(a.min) : "")],
+    [tx("Höhenmeter"), (a) => text(a.climb)],
+    [tx("Puls"), (a) => text(a.pulse)],
+    [tx("Intervalle"), (a) => formatIntervals(a.intervals)],
+    [tx("Notiz"), (a) => a.note.replace(/\|/g, "/")],
   ];
   const used = cols.filter(([, f], i) => i === 0 || rows.some((a) => f(a)));
   return serializeTable({
     head: used.map(([h]) => h),
-    align: used.map(([h]) => (["Sport", "Intervalle", "Notiz"].includes(h) ? "" : "r")) as ("" | "l" | "r" | "c")[],
+    align: used.map(([h]) => (["Sport", tx("Intervalle"), tx("Notiz")].includes(h) ? "" : "r")) as ("" | "l" | "r" | "c")[],
     rows: rows.map((a) => used.map(([, f]) => f(a))),
   });
 }
@@ -86,7 +87,7 @@ export function CardioForm({ session, sessions, preset, switcher, onClose }: { s
   const last = sessions[sessions.length - 1]?.rows[0];
   const [date, setDate] = useState(session?.date ?? isoDate(new Date()));
   const [feel, setFeel] = useState(session?.feel != null ? String(session.feel) : "");
-  const [rows, setRows] = useState<Draft[]>(session ? session.rows.map(toDraft) : [empty((preset && (SPORTS.find((s) => s === sportOf(preset))?.name ?? preset)) || last?.name || "Schwimmen")]);
+  const [rows, setRows] = useState<Draft[]>(session ? session.rows.map(toDraft) : [empty((preset && (SPORTS.find((s) => s === sportOf(preset))?.name ?? preset)) || last?.name || tx("Schwimmen"))]);
   const [busy, setBusy] = useState(false);
   const set = (i: number, patch: Partial<Draft>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const before = (d: Draft) => previousActivity(sessions, sportOf(d.name), session ?? undefined);
@@ -99,7 +100,7 @@ export function CardioForm({ session, sessions, preset, switcher, onClose }: { s
       await saveWorkout({ old: session, date, title: [...new Set(ready.map((a) => a.sport.name))].join(" und "), table: toTable(ready), feel });
       onClose();
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
       setBusy(false);
     }
   };
@@ -114,19 +115,19 @@ export function CardioForm({ session, sessions, preset, switcher, onClose }: { s
         }}
       >
         <div className="modal-head">
-          <h2>{session ? "Einheit bearbeiten" : "Workout eintragen"}</h2>
+          <h2>{session ? tx("Einheit bearbeiten") : tx("Workout eintragen")}</h2>
           {switcher}
-          <button className="icon-btn" onClick={onClose} aria-label="Schließen">
+          <button className="icon-btn" onClick={onClose} aria-label={tx("Schließen")}>
             <X size={16} />
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="field">
-            Datum
+            {tx("Datum")}
             <input type="date" value={date} disabled={!!session} onChange={(e) => setDate(e.target.value)} />
           </label>
           <label className="field">
-            Gefühl
+            {tx("Gefühl")}
             <input className="w-16" inputMode="decimal" placeholder="–" value={feel} onChange={(e) => setFeel(e.target.value)} />
             <span className="text-[var(--fg-muted)]">/10</span>
           </label>
@@ -140,16 +141,16 @@ export function CardioForm({ session, sessions, preset, switcher, onClose }: { s
             remove={rows.length > 1 ? () => setRows(rows.filter((_, j) => j !== i)) : undefined}
           />
         ))}
-        <button className="btn-ghost sm" onClick={() => setRows([...rows, empty("Laufen")])}>
-          <Plus size={13} /> Weitere Einheit
+        <button className="btn-ghost sm" onClick={() => setRows([...rows, empty(tx("Laufen"))])}>
+          <Plus size={13} /> {tx("Weitere Einheit")}
         </button>
         <div className="modal-foot">
-          <span className="text-xs text-[var(--fg-muted)]">Wird als Tabelle in {session ? stem(session.path) : `der Tagesnotiz vom ${fmtDate(date)}`} gespeichert</span>
+          <span className="text-xs text-[var(--fg-muted)]">{tx("Wird als Tabelle in")} {session ? stem(session.path) : tx`der Tagesnotiz vom ${fmtDate(date)}`} {tx("gespeichert · ⌘↵ speichert")}</span>
           <button className="btn-ghost" onClick={onClose}>
-            Abbrechen
+            {tx("Abbrechen")}
           </button>
           <button className="btn" disabled={busy || !ready.length} onClick={() => void save()}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </div>
       </div>
@@ -180,9 +181,9 @@ function Unit({ d, prev, set, remove }: { d: Draft; prev: Activity | null; set(p
             <SportIcon id={s.id} /> {s.name}
           </button>
         ))}
-        <input className={known ? "" : "on"} placeholder="Andere …" value={known ? "" : d.name} onChange={(e) => set({ name: e.target.value })} aria-label="Andere Sportart" />
+        <input className={known ? "" : "on"} placeholder={tx("Andere …")} value={known ? "" : d.name} onChange={(e) => set({ name: e.target.value })} aria-label={tx("Andere Sportart")} />
         {remove && (
-          <button type="button" className="icon-btn sm" title="Entfernen" onClick={remove}>
+          <button type="button" className="icon-btn sm" title={tx("Entfernen")} onClick={remove}>
             <X size={13} />
           </button>
         )}
@@ -190,9 +191,9 @@ function Unit({ d, prev, set, remove }: { d: Draft; prev: Activity | null; set(p
       <div className="cardio-fields">
         {sport.laps ? (
           <>
-            {field("Bahnen", "laps", text(prev?.laps ?? null) || "40")}
+            {field(tx("Bahnen"), "laps", text(prev?.laps ?? null) || "40")}
             <label className="cardio-field">
-              <span>Becken</span>
+              <span>{tx("Becken")}</span>
               <select className="inp" value={poolOf(d, prev)} onChange={(e) => set({ pool: e.target.value })}>
                 {[...new Set(["25", "50", "20", "33,33", d.pool, text(prev?.pool ?? null)].filter(Boolean))].map((p) => (
                   <option key={p} value={p}>
@@ -201,27 +202,27 @@ function Unit({ d, prev, set, remove }: { d: Draft; prev: Activity | null; set(p
                 ))}
               </select>
             </label>
-            {!d.laps && field("oder Strecke", "dist", "1500", "m")}
+            {!d.laps && field(tx("oder Strecke"), "dist", "1500", "m")}
           </>
         ) : (
-          field("Strecke", "dist", prev?.km ? text(Math.round(prev.km * 100) / 100) : "5", "km")
+          field(tx("Strecke"), "dist", prev?.km ? text(Math.round(prev.km * 100) / 100) : "5", "km")
         )}
-        {field("Dauer", "time", prev?.min ? fmtClock(prev.min) : "45:00", "min:sek")}
-        {sport.climb && field("Höhenmeter", "climb", "–", "m")}
-        {field("Ø Puls", "pulse", "–")}
+        {field(tx("Dauer"), "time", prev?.min ? fmtClock(prev.min) : "45:00", tx("min:sek"))}
+        {sport.climb && field(tx("Höhenmeter"), "climb", "–", "m")}
+        {field(tx("Ø Puls"), "pulse", "–")}
         <div className="cardio-field wide">
-          <span>Intervalle</span>
+          <span>{tx("Intervalle")}</span>
           <IntervalFields list={d.intervals} size={sport.laps ? "100 m" : "400 m"} set={(intervals) => set({ intervals })} />
         </div>
-        {field("Notiz", "note", sport.laps ? "z.B. Kraul, ruhiges Tempo" : "z.B. Strecke, Wetter, Schuhe", "", true)}
+        {field(tx("Notiz"), "note", sport.laps ? tx("z.B. Kraul, ruhiges Tempo") : tx("z.B. Strecke, Wetter, Schuhe"), "", true)}
       </div>
       <p className="cardio-sum" aria-live="polite">
-        {a.km || a.min ? <b>{describe(a)}</b> : "Trag Strecke oder Dauer ein, Prism rechnet das Tempo aus. Über eine Stunde: 1:05:00"}
+        {a.km || a.min ? <b>{describe(a)}</b> : tx("Trag Strecke oder Dauer ein, Prism rechnet das Tempo aus. Über eine Stunde: 1:05:00")}
         {prev && (a.km || a.min) ? (
           <span>
             {" "}
-            · letztes Mal {describe(prev)}
-            {now !== null && then && Number.isFinite(sport.from) && faster(sport, now, then) ? <span className="up"> · {fmtPace(now, sport)} ist schneller 💪</span> : null}
+            {tx("· letztes Mal")} {describe(prev)}
+            {now !== null && then && Number.isFinite(sport.from) && faster(sport, now, then) ? <span className="up"> · {fmtPace(now, sport)} {tx("ist schneller 💪")}</span> : null}
           </span>
         ) : null}
       </p>

@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import { registry } from "../editor/registry";
 import { refreshVaultData, useVaultData } from "../lib/vaultData";
 import { blockMd, inlineMd, wireLinks } from "../lib/miniMarkdown";
+import { LOCALE, tx } from "../lib/i18n";
 
 /** Open a note and put the cursor on a line (0-based). */
 export function openAt(path: string, line: number, opts: { pane?: number | "other" } = {}) {
@@ -31,7 +32,7 @@ export function useVault() {
 export const ago = (ms: number) => {
   const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
   const d = Math.round((day(Date.now()) - day(ms)) / 86_400_000);
-  return d < 1 ? "heute" : d === 1 ? "gestern" : d < 30 ? `vor ${d} Tagen` : new Date(ms).toLocaleDateString("de-DE");
+  return d < 1 ? tx("heute") : d === 1 ? tx("gestern") : d < 30 ? tx`vor ${d} Tagen` : new Date(ms).toLocaleDateString(LOCALE);
 };
 
 /** Rendered markdown with clickable links and KaTeX. */
@@ -84,7 +85,7 @@ export function PdfRefs({ text }: { text: string }) {
           className="card-pdf"
           src={i.src}
           alt=""
-          title="Im PDF öffnen"
+          title={tx("Im PDF öffnen")}
           onClick={() => useStore.getState().openFile(i.pdf, { pane: "other", jump: { annId: i.ann } })}
         />
       ))}

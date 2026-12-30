@@ -2,65 +2,47 @@ import { api, stem } from "./api";
 import { useStore } from "../store";
 import { registry } from "../editor/registry";
 import { parseFrontmatter, stripFrontmatter } from "./frontmatter";
-import { TEMPLATE_DIR } from "./vaultData";
+import { ownFile } from "./ownFiles";
+import { isTemplate } from "./vaultData";
+import { bothNames, lang, LOCALE, tx } from "./i18n";
 
-/** Templates are normal notes in the "Vorlagen" folder. Placeholders: {{datum}}, {{zeit}}, {{titel}}, {{wochentag}}, {{kw}}, {{morgen}}. */
-const DEFAULTS: Record<string, string> = {
-  Tagesnotiz: `## Heute
-- [ ]
+/**
+ * Templates are normal notes in the folder "Vorlagen" (or "Templates"). Placeholders: {{datum}}, {{zeit}}, {{titel}},
+ * {{wochentag}}, {{kw}}, {{morgen}}, in English {{date}}, {{time}}, {{title}}, {{weekday}}, {{week}}, {{tomorrow}}.
+ */
 
-## Uni
+const WEEK = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const WEEK_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const weekPlan = (head: string, days: string[]) => [head, "| --- | --- | --- | --- |", ...days.map((d) => `| ${d} |  |  |  |`)].join("\n");
 
-
-## Training
-
-
-## Notizen
-`,
-  Vorlesung: `---
-tags: [vorlesung]
-datum: {{datum}}
----
-**Fach:**
-**Thema:**
-
-## Zusammenfassung
-
-
-## Notizen
-
-
-## Karteikarten
-Frage :: Antwort
-`,
-  Workout: `## Workout {{datum}}
-| Übung | Sätze | Wdh | Gewicht |
-| --- | --- | --- | --- |
-| Bankdrücken | 3 | 8 | 60 |
-| Kniebeuge | 3 | 8 | 80 |
-| Kreuzheben | 3 | 5 | 100 |
-
-Gefühl: /10 #training
-`,
-  Wochenplan: `# Woche {{kw}}
-
-| | Uni | Training | Sonstiges |
-| --- | --- | --- | --- |
-| Mo |  |  |  |
-| Di |  |  |  |
-| Mi |  |  |  |
-| Do |  |  |  |
-| Fr |  |  |  |
-| Sa |  |  |  |
-| So |  |  |  |
-
-## Ziele der Woche
-- [ ]
-`,
+const GERMAN: Record<string, string> = {
+  Tagesnotiz: "## Heute\n- [ ] \n\n## Uni\n\n\n## Training\n\n\n## Notizen\n",
+  Vorlesung:
+    "---\ntags: [vorlesung]\ndatum: {{datum}}\n---\n**Fach:** \n**Thema:** \n\n## Zusammenfassung\n\n\n## Notizen\n\n\n## Karteikarten\nFrage :: Antwort\n",
+  Workout:
+    "## Workout {{datum}}\n| Übung | Sätze | Wdh | Gewicht |\n| --- | --- | --- | --- |\n| Bankdrücken | 3 | 8 | 60 |\n| Kniebeuge | 3 | 8 | 80 |\n| Kreuzheben | 3 | 5 | 100 |\n\nGefühl: /10 #training\n",
+  Wochenplan: `# Woche {{kw}}\n\n${weekPlan("| | Uni | Training | Sonstiges |", WEEK)}\n\n## Ziele der Woche\n- [ ] \n`,
 };
+const ENGLISH: Record<string, string> = {
+  "Daily note": "## Today\n- [ ] \n\n## University\n\n\n## Training\n\n\n## Notes\n",
+  Lecture:
+    "---\ntags: [lecture]\ndate: {{date}}\n---\n**Subject:** \n**Topic:** \n\n## Summary\n\n\n## Notes\n\n\n## Flashcards\nQuestion :: Answer\n",
+  Workout:
+    "## Workout {{date}}\n| Exercise | Sets | Reps | Weight |\n| --- | --- | --- | --- |\n| Bench press | 3 | 8 | 60 |\n| Squat | 3 | 8 | 80 |\n| Deadlift | 3 | 5 | 100 |\n\nFeeling: /10 #training\n",
+  "Weekly plan": `# Week {{week}}\n\n${weekPlan("| | University | Training | Other |", WEEK_EN)}\n\n## Goals this week\n- [ ] \n`,
+};
+const DEFAULTS = lang === "de" ? GERMAN : ENGLISH;
 
-/** Used for new daily notes. */
-export const TEMPLATE_DAILY = `${TEMPLATE_DIR}/Tagesnotiz.md`;
+/** Path of a template, for new daily notes "Tagesnotiz" or "Daily note". */
+const templatePath = (name: string) => {
+  const found = useStore.getState().files.find((f) => isTemplate(f.path) && stem(f.path) === name);
+  return found?.path ?? ownFile((n) => `${n("Vorlagen")}/${name}.md`);
+};
+export const dailyTemplatePath = () => {
+  const names = bothNames("Tagesnotiz");
+  const have = new Set(useStore.getState().files.filter((f) => isTemplate(f.path)).map((f) => stem(f.path)));
+  return templatePath(names.find((n) => have.has(n)) ?? names[0]);
+};
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const isoWeek = (d: Date) => {
@@ -73,34 +55,32 @@ const isoWeek = (d: Date) => {
 
 export function fillTemplate(text: string, title = "") {
   const now = new Date();
-  const vars: Record<string, string> = {
-    datum: iso(now),
-    zeit: now.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }),
-    titel: title,
-    wochentag: now.toLocaleDateString("de-DE", { weekday: "long" }),
-    kw: String(isoWeek(now)),
-    morgen: iso(new Date(now.getTime() + 86_400_000)),
-  };
+  const date = iso(now);
+  const time = now.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
+  const weekday = now.toLocaleDateString(LOCALE, { weekday: "long" });
+  const week = String(isoWeek(now));
+  const tomorrow = iso(new Date(now.getTime() + 86_400_000));
+  const vars: Record<string, string> = { datum: date, date, zeit: time, time, titel: title, title, wochentag: weekday, weekday, kw: week, week, morgen: tomorrow, tomorrow };
   return text.replace(/\{\{\s*(\w+)\s*\}\}/g, (all, k) => vars[k.toLowerCase()] ?? all);
 }
 
 /** Make sure the templates folder exists (with useful defaults the first time). */
 export async function ensureTemplates() {
   const s = useStore.getState();
-  if (s.files.some((f) => f.path.startsWith(TEMPLATE_DIR + "/"))) return;
-  for (const [name, body] of Object.entries(DEFAULTS)) await api.createNote(TEMPLATE_DIR, name, body);
+  if (s.files.some((f) => isTemplate(f.path))) return;
+  for (const [name, body] of Object.entries(DEFAULTS)) await api.createNote(tx("Vorlagen"), name, body);
   await s.refreshTree();
 }
 
-export const listTemplates = () =>
-  useStore
-    .getState()
-    .files.filter((f) => f.kind === "note" && f.path.startsWith(TEMPLATE_DIR + "/"))
-    .map((f) => stem(f.path));
+/** Names of the templates in the vault, or of those that come with Prism. */
+export const listTemplates = () => {
+  const own = useStore.getState().files.filter((f) => f.kind === "note" && isTemplate(f.path)).map((f) => stem(f.path));
+  return own.length ? own : Object.keys(DEFAULTS);
+};
 
 export async function templateText(name: string) {
   await ensureTemplates();
-  const path = `${TEMPLATE_DIR}/${name}.md`;
+  const path = templatePath(name);
   if (useStore.getState().files.some((f) => f.path === path)) return api.readNote(path);
   return DEFAULTS[name] ?? "";
 }
@@ -139,9 +119,10 @@ export async function newFromTemplate(name: string, dir = "") {
   s.openFile(path);
 }
 
-/** Text for a new daily note: the user's "Tagesnotiz" template if there is one. */
+/** Text for a new daily note: the user's template for it if there is one. */
 export async function dailyTemplate(title: string) {
-  const body = useStore.getState().files.some((f) => f.path === TEMPLATE_DAILY) ? await api.readNote(TEMPLATE_DAILY) : DEFAULTS.Tagesnotiz;
+  const path = dailyTemplatePath();
+  const body = useStore.getState().files.some((f) => f.path === path) ? await api.readNote(path) : DEFAULTS[tx("Tagesnotiz")];
   const text = fillTemplate(body, title);
   const fm = parseFrontmatter(text);
   return `${fm ? text.slice(0, fm.end) + "\n" : ""}# ${title}\n\n${stripFrontmatter(text)}`;

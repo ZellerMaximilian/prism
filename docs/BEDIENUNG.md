@@ -109,6 +109,7 @@ Intervalle kommen in eine Spalte „Intervalle“: `8 × 100 m: 1:45, 1:43, 1:44
 **Links**: Beim Tippen von `[[` erscheinen passende Notizen (offene zuerst), `[[Notiz#` zeigt deren Überschriften, ein noch nicht existierender Name kann direkt als neue Notiz angelegt werden.
 
 **Einstellungen** (`⌘,`, ⌘K oder unten in der Seitenleiste), alles gilt sofort:
+- **Sprache** (Darstellung): Deutsch oder English. Prism speichert offene Notizen und startet das Fenster neu. Deine Notizen, Vorlagen und Tabellen bleiben, wie sie sind; beide Sprachen werden überall gelesen. Fristen tippst du in der eingestellten Sprache, auf Englisch z.B. „by Friday 2 pm“.
 - *Darstellung*: Hell/Dunkel, Farbton (neutral, warm, kontrastreich), Akzentfarbe, Dichte, Animationen, beim Start letzte Tabs, Tagesnotiz oder Startseite
 - *Seitenleiste*: welche Ansichten dort stehen
 - *Schreiben*: Schrift, Schriftgröße, Textbreite, Zeilenabstand, Rechtschreibprüfung, LaTeX-Kürzel an/aus, eigene LaTeX-Befehle, Tagesnotiz-Vorlage

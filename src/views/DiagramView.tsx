@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { baseName } from "../lib/api";
 import { useDiagram } from "../lib/drawio";
+import { tx } from "../lib/i18n";
 
 /** A .drawio file in its own tab: look, zoom, switch pages. Editing happens in draw.io. */
 export function DiagramView({ path }: { path: string }) {
@@ -84,21 +85,21 @@ export function DiagramView({ path }: { path: string }) {
             : <span className="truncate text-[var(--fg-muted)]">{baseName(path)}</span>}
         </div>
         <div className="flex items-center gap-1 text-xs text-[var(--fg-muted)]">
-          <button className="icon-btn" title="Verkleinern" onClick={() => zoomAt(scale / 1.4)}>
+          <button className="icon-btn" title={tx("Verkleinern")} onClick={() => zoomAt(scale / 1.4)}>
             <Minus size={14} />
           </button>
-          <button className="w-12 rounded px-1 py-0.5 tabular-nums hover:bg-[var(--hover)]" title="Alles zeigen" onClick={() => setZoom(null)}>
+          <button className="w-12 rounded px-1 py-0.5 tabular-nums hover:bg-[var(--hover)]" title={tx("Alles zeigen")} onClick={() => setZoom(null)}>
             {Math.round(scale * 100)}%
           </button>
-          <button className="icon-btn" title="Vergrößern" onClick={() => zoomAt(scale * 1.4)}>
+          <button className="icon-btn" title={tx("Vergrößern")} onClick={() => zoomAt(scale * 1.4)}>
             <Plus size={14} />
           </button>
         </div>
       </div>
-      <div ref={box} className="diagram-scroll" onMouseDown={pan} title={zoom === null ? "Doppelklick vergrößert" : undefined}
+      <div ref={box} className="diagram-scroll" onMouseDown={pan} title={zoom === null ? tx("Doppelklick vergrößert") : undefined}
         onDoubleClick={(e) => (zoom === null ? zoomAt(Math.max(1, fit * 2), e.clientX, e.clientY) : setZoom(null))}>
-        {error && <div className="p-8 text-sm text-red-500">Diagramm kann nicht angezeigt werden: {error}</div>}
-        {!d && !error && <div className="p-8 text-sm text-[var(--fg-muted)]">Zeichne Diagramm …</div>}
+        {error && <div className="p-8 text-sm text-red-500">{tx("Diagramm kann nicht angezeigt werden:")} {error}</div>}
+        {!d && !error && <div className="p-8 text-sm text-[var(--fg-muted)]">{tx("Zeichne Diagramm …")}</div>}
         {d && <img src={d.src} alt={baseName(path)} draggable={false} style={{ width: d.w * scale, height: d.h * scale }} />}
       </div>
     </div>

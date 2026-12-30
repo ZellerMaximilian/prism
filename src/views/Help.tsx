@@ -4,6 +4,7 @@ import { GuideText } from "../components/Hint";
 import { GUIDES, SHORTCUTS } from "../lib/help";
 import { useStore } from "../store";
 import { ViewHeader } from "./common";
+import { tx } from "../lib/i18n";
 
 const GROUPS = [...new Set(GUIDES.map((g) => g.group))];
 
@@ -14,8 +15,8 @@ export function HelpView() {
   const shortcuts = SHORTCUTS.map((s) => ({ ...s, keys: s.keys.filter(([k, what]) => hit(k + what)) })).filter((s) => s.keys.length);
   return (
     <div className="view">
-      <ViewHeader title="Hilfe & Tipps" sub="Was Prism kann und wie es schneller geht">
-        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder="Suchen …" value={q} onChange={(e) => setQ(e.target.value)} />
+      <ViewHeader title={tx("Hilfe & Tipps")} sub={tx("Was Prism kann und wie es schneller geht")}>
+        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder={tx("Suchen …")} value={q} onChange={(e) => setQ(e.target.value)} />
       </ViewHeader>
       {GROUPS.map((group) => {
         const list = guides.filter((g) => g.group === group);
@@ -32,7 +33,7 @@ export function HelpView() {
                   </p>
                   {g.open && (
                     <button className="link-btn" onClick={() => useStore.getState().openFile(g.open!)}>
-                      Öffnen <ArrowRight size={12} />
+                      {tx("Öffnen")} <ArrowRight size={12} />
                     </button>
                   )}
                 </article>
@@ -41,7 +42,7 @@ export function HelpView() {
           </section>
         );
       })}
-      {!!shortcuts.length && <h3 className="view-h">Tastenkürzel</h3>}
+      {!!shortcuts.length && <h3 className="view-h">{tx("Tastenkürzel")}</h3>}
       <div className="shortcut-cols">
         {shortcuts.map((s) => (
           <section key={s.group}>
@@ -57,7 +58,7 @@ export function HelpView() {
           </section>
         ))}
       </div>
-      {!guides.length && !shortcuts.length && <p className="rp-empty">Dazu gibt es noch keinen Tipp.</p>}
+      {!guides.length && !shortcuts.length && <p className="rp-empty">{tx("Dazu gibt es noch keinen Tipp.")}</p>}
     </div>
   );
 }

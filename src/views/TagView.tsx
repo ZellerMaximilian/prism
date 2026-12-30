@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { stem, dirName } from "../lib/api";
 import { useStore } from "../store";
 import { Md, openAt, useVault, ViewHeader } from "./common";
+import { count, tx } from "../lib/i18n";
 
 /** All notes with a tag, with the lines that mention it. */
 export function TagView({ tag }: { tag: string }) {
@@ -19,10 +20,10 @@ export function TagView({ tag }: { tag: string }) {
           .slice(0, 4),
       }));
   }, [notes, tag]);
-  if (!loaded) return <div className="view">Lade …</div>;
+  if (!loaded) return <div className="view">{tx("Lade …")}</div>;
   return (
     <div className="view">
-      <ViewHeader title={`#${tag}`} sub={`${hits.length} Notiz${hits.length === 1 ? "" : "en"}`} />
+      <ViewHeader title={`#${tag}`} sub={count(hits.length, "Notiz", "Notizen")} />
       {hits.map(({ note, lines }) => (
         <div key={note.path} className="tag-hit">
           <button className="tag-hit-title" onClick={() => useStore.getState().openFile(note.path)}>

@@ -8,8 +8,9 @@ import { DAYS, isCardioTitle, isDone, PlanEntry, savePlan, startPlanned, weekday
 import { weekStart, Workout } from "../../training/workouts";
 import { Modal } from "./Modal";
 import { SportIcon } from "./SportIcon";
+import { tx, txErr } from "../../lib/i18n";
 
-const guard = (p: Promise<unknown>) => void p.catch((e) => useStore.getState().notify(String(e)));
+const guard = (p: Promise<unknown>) => void p.catch((e) => useStore.getState().notify(txErr(e)));
 export const PlanIcon = ({ title, size = 14 }: { title: string; size?: number }) => <SportIcon id={isCardioTitle(title) ? sportOf(title).id : "kraft"} size={size} />;
 
 // ---------------------------------------------------------------- goals
@@ -31,7 +32,7 @@ export function GoalBars({ all }: { all: Workout[] }) {
             <div>
               <span>{goalTitle(g)}</span>
               <span>
-                {fmtGoal(g, v)} <em>von {fmtGoal(g, g.target)}</em> {part >= 1 && <Check size={13} strokeWidth={3} />}
+                {fmtGoal(g, v)} <em>{tx("von")} {fmtGoal(g, g.target)}</em> {part >= 1 && <Check size={13} strokeWidth={3} />}
               </span>
             </div>
             <div className="progress" role="progressbar" aria-valuenow={Math.round(part * 100)} aria-label={goalTitle(g)}>
@@ -44,7 +45,7 @@ export function GoalBars({ all }: { all: Workout[] }) {
   );
 }
 
-const UNIT = { count: "Einheiten", km: "km", min: "Minuten" };
+const UNIT = { count: tx("Einheiten"), km: "km", min: tx("Minuten") };
 
 function GoalDialog({ onClose }: { onClose(): void }) {
   const saved = useGoals((s) => s.goals);
@@ -57,43 +58,43 @@ function GoalDialog({ onClose }: { onClose(): void }) {
   };
   return (
     <Modal
-      title="Wochenziele"
+      title={tx("Wochenziele")}
       narrow
       onClose={onClose}
       onSave={save}
       foot={
         <>
-          <span className="text-xs text-[var(--fg-muted)]">Gezählt wird von Montag bis Sonntag</span>
+          <span className="text-xs text-[var(--fg-muted)]">{tx("Gezählt wird von Montag bis Sonntag")}</span>
           <button className="btn" onClick={save}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </>
       }
     >
       {list.map((g, i) => (
         <div key={g.id} className="goal-row">
-          <input className="inp" type="number" min={1} aria-label="Ziel" value={g.target || ""} onChange={(e) => set(i, { target: Number(e.target.value) })} />
-          <select className="inp" aria-label="Einheit" value={g.unit} onChange={(e) => set(i, { unit: e.target.value as Goal["unit"] })}>
+          <input className="inp" type="number" min={1} aria-label={tx("Ziel")} value={g.target || ""} onChange={(e) => set(i, { target: Number(e.target.value) })} />
+          <select className="inp" aria-label={tx("Einheit")} value={g.unit} onChange={(e) => set(i, { unit: e.target.value as Goal["unit"] })}>
             {unitsFor(g.what).map((u) => (
               <option key={u} value={u}>
                 {UNIT[u]}
               </option>
             ))}
           </select>
-          <select className="inp" aria-label="Wovon" value={g.what} onChange={(e) => set(i, { what: e.target.value, unit: unitsFor(e.target.value).includes(g.unit) ? g.unit : "count" })}>
+          <select className="inp" aria-label={tx("Wovon")} value={g.what} onChange={(e) => set(i, { what: e.target.value, unit: unitsFor(e.target.value).includes(g.unit) ? g.unit : "count" })}>
             {GOAL_WHAT.map(([id, name]) => (
               <option key={id} value={id}>
-                {id === "all" ? "egal was" : name}
+                {id === "all" ? tx("egal was") : name}
               </option>
             ))}
           </select>
-          <button className="icon-btn sm" title="Ziel entfernen" onClick={() => setList(list.filter((_, j) => j !== i))}>
+          <button className="icon-btn sm" title={tx("Ziel entfernen")} onClick={() => setList(list.filter((_, j) => j !== i))}>
             <X size={13} />
           </button>
         </div>
       ))}
       <button className="link-btn" onClick={() => setList([...list, { ...fresh(), what: "laufen", unit: "km", target: 10 }])}>
-        <Plus size={12} /> Weiteres Ziel
+        <Plus size={12} /> {tx("Weiteres Ziel")}
       </button>
     </Modal>
   );
@@ -111,50 +112,50 @@ function PlanDialog({ plan, onClose }: { plan: PlanEntry[]; onClose(): void }) {
   };
   return (
     <Modal
-      title="Trainingsplan"
+      title={tx("Trainingsplan")}
       onClose={onClose}
       onSave={save}
       foot={
         <>
-          <span className="text-xs text-[var(--fg-muted)]">Steht als Tabelle in „Training/Trainingsplan“</span>
+          <span className="text-xs text-[var(--fg-muted)]">{tx("Steht als Tabelle in „Training/Trainingsplan“")}</span>
           <button className="btn" onClick={save}>
-            Speichern
+            {tx("Speichern")}
           </button>
         </>
       }
     >
       <datalist id="plan-titles">
-        {["Push", "Pull", "Beine", "Oberkörper", "Unterkörper", "Ganzkörper", ...SPORTS.map((s) => s.name), "Yoga"].map((t) => (
+        {["Push", "Pull", tx("Beine"), tx("Oberkörper"), tx("Unterkörper"), tx("Ganzkörper"), ...SPORTS.map((s) => s.name), "Yoga"].map((t) => (
           <option key={t} value={t} />
         ))}
       </datalist>
       <div className="plan-rows">
         {rows.map((r, i) => (
           <div key={i} className="plan-row">
-            <select className="inp" aria-label="Tag" value={r.day} onChange={(e) => set(i, { day: Number(e.target.value) })}>
+            <select className="inp" aria-label={tx("Tag")} value={r.day} onChange={(e) => set(i, { day: Number(e.target.value) })}>
               {DAYS.map((d, k) => (
                 <option key={d} value={k}>
                   {d}
                 </option>
               ))}
             </select>
-            <input className="inp" list="plan-titles" placeholder="Push, Schwimmen …" aria-label="Training" value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
+            <input className="inp" list="plan-titles" placeholder={tx("Push, Schwimmen …")} aria-label="Training" value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
             <input
               className="inp"
-              placeholder={isCardioTitle(r.title) ? "–" : "Übungen: Bankdrücken, Dips …"}
+              placeholder={isCardioTitle(r.title) ? "–" : tx("Übungen: Bankdrücken, Dips …")}
               disabled={isCardioTitle(r.title)}
-              aria-label="Übungen"
+              aria-label={tx("Übungen")}
               value={r.items}
               onChange={(e) => set(i, { items: e.target.value })}
             />
-            <button className="icon-btn sm" title="Entfernen" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+            <button className="icon-btn sm" title={tx("Entfernen")} onClick={() => setRows(rows.filter((_, j) => j !== i))}>
               <X size={13} />
             </button>
           </div>
         ))}
       </div>
       <button className="link-btn" onClick={() => setRows([...rows, { day: Math.min(6, (rows[rows.length - 1]?.day ?? -1) + 1), title: "", items: "" }])}>
-        <Plus size={12} /> Weiterer Tag
+        <Plus size={12} /> {tx("Weiterer Tag")}
       </button>
     </Modal>
   );
@@ -177,9 +178,9 @@ export function Week({ all, plan }: { all: Workout[]; plan: PlanEntry[] }) {
     <div className="week">
       <section className="week-card grow">
         <header>
-          <h3>Diese Woche</h3>
+          <h3>{tx("Diese Woche")}</h3>
           <button className="btn-ghost sm" onClick={() => setDialog("plan")}>
-            {plan.length ? <Pencil size={12} /> : <Plus size={13} />} Trainingsplan
+            {plan.length ? <Pencil size={12} /> : <Plus size={13} />} {tx("Trainingsplan")}
           </button>
         </header>
         <div className="week-days">
@@ -189,14 +190,14 @@ export function Week({ all, plan }: { all: Workout[]; plan: PlanEntry[] }) {
               {d.planned.map((e, i) => {
                 const done = isDone(e, d.date, all);
                 return (
-                  <button key={i} className={done ? "done" : ""} title={done ? `${e.title}: erledigt` : `${e.title} eintragen`} onClick={() => !done && startPlanned(e)}>
+                  <button key={i} className={done ? "done" : ""} title={done ? tx`${e.title}: erledigt` : tx`${e.title} eintragen`} onClick={() => !done && startPlanned(e)}>
                     {done ? <Check size={13} strokeWidth={3} /> : <PlanIcon title={e.title} size={13} />}
                     <span>{e.title}</span>
                   </button>
                 );
               })}
               {d.extra && (
-                <em title="Trainiert, ohne dass etwas geplant war">
+                <em title={tx("Trainiert, ohne dass etwas geplant war")}>
                   <Check size={13} strokeWidth={3} />
                 </em>
               )}
@@ -206,14 +207,14 @@ export function Week({ all, plan }: { all: Workout[]; plan: PlanEntry[] }) {
       </section>
       <section className="week-card">
         <header>
-          <h3>Wochenziele</h3>
+          <h3>{tx("Wochenziele")}</h3>
           <button className="btn-ghost sm" onClick={() => setDialog("goals")}>
-            {goals.length ? <Pencil size={12} /> : <Plus size={13} />} {goals.length ? "Ändern" : "Ziel setzen"}
+            {goals.length ? <Pencil size={12} /> : <Plus size={13} />} {goals.length ? tx("Ändern") : tx("Ziel setzen")}
           </button>
         </header>
         {!goals.length && (
           <p className="week-empty">
-            <Target size={14} /> z.B. 3 Workouts oder 10 km Laufen
+            <Target size={14} /> {tx("z.B. 3 Workouts oder 10 km Laufen")}
           </p>
         )}
         <GoalBars all={all} />

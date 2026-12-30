@@ -8,6 +8,7 @@ import { CellLang, cellLang } from "./codeBlocks";
 import { sqlHtml } from "./sqlResult";
 import { getMacros } from "./mathMacros";
 import { blockMd } from "../lib/miniMarkdown";
+import { comma, tx, txErr } from "../lib/i18n";
 
 /**
  * Runnable cells: ```python and ```sql blocks get a run bar and their output (text, plots,
@@ -226,7 +227,7 @@ function ensureListener() {
     if (m.type === "exit") {
       for (const [rid, r] of runs) {
         const c = cellOf(r.cell);
-        c.outputs = [...(c.next ?? []), { kind: "error", ename: "Python wurde beendet", evalue: "Der Prozess ist abgestürzt oder wurde neu gestartet.", tb: "" }];
+        c.outputs = [...(c.next ?? []), { kind: "error", ename: tx("Python wurde beendet"), evalue: tx("Der Prozess ist abgestürzt oder wurde neu gestartet."), tb: "" }];
         c.next = undefined;
         c.live = false;
         c.status = "idle";
@@ -318,7 +319,7 @@ function runCell(id: string) {
     c.ok = false;
     c.next = undefined;
     c.live = false;
-    c.outputs = [{ kind: "error", ename: "Python nicht verfügbar", evalue: String(e), tb: "" }];
+    c.outputs = [{ kind: "error", ename: tx("Python nicht verfügbar"), evalue: txErr(e), tb: "" }];
     render(id);
   });
 }
@@ -334,7 +335,7 @@ async function runSql(id: string, b: Block, view: EditorView, path: string) {
     c.outputs = [{ kind: "html", data: sqlHtml(await api.sqlRun(above, c.code ?? "")) }];
     c.ok = true;
   } catch (e) {
-    c.outputs = [{ kind: "error", ename: "SQL", evalue: String(e), tb: "" }];
+    c.outputs = [{ kind: "error", ename: "SQL", evalue: txErr(e), tb: "" }];
     c.ok = false;
   }
   Object.assign(c, { next: undefined, live: false, status: "idle", ms: Math.round(performance.now() - (c.started ?? 0)) });
@@ -407,7 +408,7 @@ function tick() {
         render(id);
       }
       const t = els.get(id)?.querySelector(".py-status");
-      if (t) t.textContent = c.status === "queued" ? "wartet …" : `läuft … ${fmtMs(elapsed)}`;
+      if (t) t.textContent = c.status === "queued" ? tx("wartet …") : tx`läuft … ${fmtMs(elapsed)}`;
     }
     if (!any && ticker != null) {
       clearInterval(ticker);
@@ -435,36 +436,36 @@ function render(id: string) {
   const sql = c.lang === "sql";
   bar.appendChild(
     busy && !sql
-      ? button("■", "Abbrechen", () => void api.pyInterrupt(), "py-stop")
-      : button("▶", "Ausführen (⇧↵) · alle Zellen: ⌘⇧↵", () => runCell(id), "py-run"),
+      ? button("■", tx("Abbrechen"), () => void api.pyInterrupt(), "py-stop")
+      : button("▶", tx("Ausführen (⇧↵) · alle Zellen: ⌘⇧↵"), () => runCell(id), "py-run"),
   );
   const status = h("span", "py-status");
-  if (busy) status.textContent = c.status === "queued" ? "wartet …" : `läuft … ${fmtMs(Math.round(performance.now() - (c.started ?? 0)))}`;
+  if (busy) status.textContent = c.status === "queued" ? tx("wartet …") : tx`läuft … ${fmtMs(Math.round(performance.now() - (c.started ?? 0)))}`;
   else if (c.ms != null) {
-    status.textContent = c.ok ? "✓" : "✗ Fehler";
+    status.textContent = c.ok ? "✓" : tx("✗ Fehler");
     if (c.ms >= LONG) status.textContent += ` ${fmtMs(c.ms)}`;
-    status.title = `Laufzeit ${fmtMs(c.ms)}`;
+    status.title = tx`Laufzeit ${fmtMs(c.ms)}`;
     status.classList.add(c.ok ? "ok" : "bad");
   } else status.textContent = sql ? "SQL" : "Python";
   if (!busy && c.code != null && view) {
     const b = view.state.field(field).blocks.find((x) => x.id === id);
     if (b && view.state.sliceDoc(b.codeFrom, b.codeTo) !== c.code && c.outputs.length) {
-      status.textContent += " · geändert";
-      status.title = "Der Code wurde seit dem letzten Ausführen geändert";
+      status.textContent += tx(" · geändert");
+      status.title = tx("Der Code wurde seit dem letzten Ausführen geändert");
     }
   }
   bar.appendChild(status);
   bar.appendChild(h("span", "py-spacer"));
   if (c.outputs.length && !busy)
     bar.appendChild(
-      button("Leeren", "Ausgabe entfernen", () => {
+      button(tx("Leeren"), tx("Ausgabe entfernen"), () => {
         Object.assign(c, { outputs: [], widgets: [], ms: undefined, code: undefined });
         render(id);
         save(path);
       }),
     );
   if (!sql) bar.appendChild(
-    button("Neu starten", "Python neu starten – alle Variablen werden vergessen (z.B. nach Endlosschleife oder neuem Paket)", () => restart(path)),
+    button(tx("Neu starten"), tx("Python neu starten – alle Variablen werden vergessen (z.B. nach Endlosschleife oder neuem Paket)"), () => restart(path)),
   );
 
   // ---- widgets: rebuilt only when their layout changes, so sliders keep focus while dragging
@@ -516,7 +517,7 @@ function widgetEl(id: string, w: Widget): HTMLElement {
       changed(v);
       return v;
     });
-    val.title = `${fmtNum(w.min ?? 0)} bis ${fmtNum(w.max ?? 0)} – Wert eintippen, ↑/↓ ändert um ${fmtNum(w.step ?? 1)}`;
+    val.title = tx`${fmtNum(w.min ?? 0)} bis ${fmtNum(w.max ?? 0)} – Wert eintippen, ↑/↓ ändert um ${fmtNum(w.step ?? 1)}`;
     val.addEventListener("keydown", (e) => {
       if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
       e.preventDefault();
@@ -530,7 +531,7 @@ function widgetEl(id: string, w: Widget): HTMLElement {
       changed(Number(inp.value));
     });
     if (w.default !== undefined) {
-      inp.title = `Doppelklick: zurück auf ${fmtNum(w.default)}`;
+      inp.title = tx`Doppelklick: zurück auf ${fmtNum(w.default)}`;
       inp.addEventListener("dblclick", () => {
         inp.value = String(w.default);
         val.value = fmtNum(w.default!);
@@ -565,7 +566,7 @@ function widgetEl(id: string, w: Widget): HTMLElement {
   return row;
 }
 
-const fmtNum = (n: number) => String(Number(n.toPrecision(10))).replace(".", ",");
+const fmtNum = (n: number) => comma(String(Number(n.toPrecision(10))));
 /** "2,5", "2.5", "1e-3" → number */
 const parseNum = (s: string): number | null => {
   const t = s.trim().replace(/\s/g, "").replace(",", ".");

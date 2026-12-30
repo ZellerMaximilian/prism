@@ -1,5 +1,6 @@
 import { CardioSession, parseCardio } from "./cardio";
 import { col, NOTE_COL, NoteTable, noteTables, num, tableId } from "./tables";
+import { comma, LOCALE } from "../lib/i18n";
 
 /** One line of a workout table. */
 export interface SetRow {
@@ -163,7 +164,7 @@ export const weekStart = (iso: string) => {
   return d;
 };
 
-export const fmtKg = (n: number | null | undefined) => (n == null ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
-export const fmtVol = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(1).replace(".", ",")} t` : `${Math.round(n).toLocaleString("de-DE")} kg`);
+export const fmtKg = (n: number | null | undefined) => (n == null ? "–" : comma(String(Math.round(n * 10) / 10)));
+export const fmtVol = (n: number) => (n >= 10000 ? `${comma((n / 1000).toFixed(1))} t` : `${Math.round(n).toLocaleString(LOCALE)} kg`);
 export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
-  new Date(iso + "T12:00:00").toLocaleDateString("de-DE", opts);
+  new Date(iso + "T12:00:00").toLocaleDateString(LOCALE, opts);

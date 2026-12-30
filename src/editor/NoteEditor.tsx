@@ -24,7 +24,7 @@ import { codeCells } from "./cells";
 import { lectureMarks } from "./lecture";
 import { codeBlocks, codeLanguages } from "./codeBlocks";
 import { foldEffect, unfoldEffect } from "@codemirror/language";
-import { loadMacros, MACRO_FILE, onMacrosChange } from "./mathMacros";
+import { loadMacros, macroFile, onMacrosChange } from "./mathMacros";
 
 /** Set by ⌘⇧V so the next paste stays plain text. */
 let plainPaste = false;
@@ -34,6 +34,7 @@ import { EmojiPicker } from "../components/EmojiPicker";
 import { ContextMenu } from "../components/ContextMenu";
 import { prefs, usePrefs } from "../lib/prefs";
 import { deletePath, moveFile } from "../lib/fileActions";
+import { tx, txErr } from "../lib/i18n";
 
 const codeHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier], color: "var(--hl-keyword)" },
@@ -87,7 +88,7 @@ export function moveEditorState(from: string, to: string) {
 async function pasteImages(view: EditorView, files: File[]) {
   for (const f of files) {
     const ext = f.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
-    const rel = await api.saveAttachment(new Uint8Array(await f.arrayBuffer()), ext, "Bild");
+    const rel = await api.saveAttachment(new Uint8Array(await f.arrayBuffer()), ext, tx("Bild"));
     registry.insertBlock(view, `![[${rel}]]`);
   }
   await useStore.getState().refreshTree();
@@ -115,7 +116,7 @@ function extensions(path: string, onChange: (text: string, saved: boolean) => vo
     lectureMarks,
     mathSnippets,
     autocompletion({ override: [wikiLinkSource, slashSource], icons: false, closeOnBlur: true, optionClass: (c) => (c.type ? `cm-opt-${c.type}` : "") }),
-    placeholder("Schreib los … ( / für Blöcke, [[ für Links )"),
+    placeholder(tx("Schreib los … ( / für Blöcke, [[ für Links )")),
     keymap.of([
       { key: "Mod-b", run: wrap("**") },
       { key: "Mod-i", run: wrap("*") },
@@ -234,9 +235,9 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
       try {
         await api.writeNote(self.path, text);
         useStore.getState().bump();
-        if (path === MACRO_FILE) void loadMacros();
+        if (path === macroFile()) void loadMacros();
       } catch (e) {
-        useStore.getState().notify(`Speichern fehlgeschlagen: ${e}`);
+        useStore.getState().notify(tx`Speichern fehlgeschlagen: ${e}`);
       }
     };
     const onChange = (text: string, saved: boolean) => {
@@ -307,7 +308,7 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
     try {
       await moveFile(path, to);
     } catch (e) {
-      useStore.getState().notify(String(e));
+      useStore.getState().notify(txErr(e));
       setTitle(stem(path));
     }
   };
@@ -327,12 +328,12 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
           <span className="truncate">{dirName(path).split("/").filter(Boolean).join(" / ") || " "}</span>
           {!icon && (
             <button className="note-add-icon" onClick={openPicker}>
-              <SmilePlus size={13} /> Icon hinzufügen
+              <SmilePlus size={13} /> {tx("Icon hinzufügen")}
             </button>
           )}
           <button
             className="icon-btn sm note-more"
-            title="Notiz-Menü"
+            title={tx("Notiz-Menü")}
             onClick={(e) => {
               const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
               setMenu({ x: r.right - 180, y: r.bottom + 4 });
@@ -347,16 +348,16 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
             y={menu.y}
             onClose={() => setMenu(null)}
             items={[
-              { label: "Daneben öffnen", action: () => useStore.getState().openFile(path, { pane: "other" }) },
-              { label: "Umbenennen", action: () => (titleRef.current?.focus(), titleRef.current?.select()) },
-              { label: "Frühere Versionen", action: () => useStore.getState().openFile(`prism:versionen/${path}`) },
+              { label: tx("Daneben öffnen"), action: () => useStore.getState().openFile(path, { pane: "other" }) },
+              { label: tx("Umbenennen"), action: () => (titleRef.current?.focus(), titleRef.current?.select()) },
+              { label: tx("Frühere Versionen"), action: () => useStore.getState().openFile(`prism:versionen/${path}`) },
               { separator: true },
-              { label: "In den Papierkorb", danger: true, action: () => deletePath(path) },
+              { label: tx("In den Papierkorb"), danger: true, action: () => deletePath(path) },
             ]}
           />
         )}
         {icon && (
-          <button className="note-icon" title="Icon ändern" onClick={openPicker}>
+          <button className="note-icon" title={tx("Icon ändern")} onClick={openPicker}>
             {icon}
           </button>
         )}
@@ -376,7 +377,7 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
             }
             if (e.key === "Escape") setTitle(stem(path));
           }}
-          aria-label={`Titel von ${baseName(path)}`}
+          aria-label={tx`Titel von ${baseName(path)}`}
         />
         <div ref={host} className={`note-editor ${loaded ? "" : "opacity-0"}`} />
       </div>

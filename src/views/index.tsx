@@ -11,6 +11,7 @@ import { SubjectView } from "./Subject";
 import { TagView } from "./TagView";
 import { TrainingView } from "./Training";
 import { VersionsView } from "./Versions";
+import { tx } from "../lib/i18n";
 
 /** Built-in views, opened as tabs with "prism:<name>[/<arg>]" paths. */
 export function ViewHost({ path }: { path: string }) {
@@ -44,7 +45,7 @@ export function ViewHost({ path }: { path: string }) {
     case "versionen":
       return <VersionsView key={arg} path={arg} />;
     default:
-      return <div className="view">Unbekannte Ansicht</div>;
+      return <div className="view">{tx("Unbekannte Ansicht")}</div>;
   }
 }
 
@@ -53,19 +54,19 @@ export function viewMeta(path: string) {
   const arg = rest.join("/");
   switch (name) {
     case "lernen":
-      return { label: "Lernen", Icon: GraduationCap };
+      return { label: tx("Lernen"), Icon: GraduationCap };
     case "abfrage":
-      return { label: arg ? `Lernen · ${arg.split("/").pop()!.replace(/\.md$/, "")}` : "Lernen · alle", Icon: GraduationCap };
+      return { label: arg ? tx`Lernen · ${arg.split("/").pop()!.replace(/\.md$/, "")}` : tx("Lernen · alle"), Icon: GraduationCap };
     case "start":
       return { label: "Start", Icon: House };
     case "hilfe":
-      return { label: "Hilfe & Tipps", Icon: CircleHelp };
+      return { label: tx("Hilfe & Tipps"), Icon: CircleHelp };
     case "fach":
-      return { label: arg ? arg.split("/").pop()! : "Fächer", Icon: LibraryBig };
+      return { label: arg ? arg.split("/").pop()! : tx("Fächer"), Icon: LibraryBig };
     case "karten":
-      return { label: arg ? `Karten · ${arg.split("/").pop()!.replace(/\.md$/, "")}` : "Karteikarten", Icon: ListTree };
+      return { label: arg ? tx`Karten · ${arg.split("/").pop()!.replace(/\.md$/, "")}` : tx("Karteikarten"), Icon: ListTree };
     case "aufgaben":
-      return { label: "Aufgaben", Icon: CheckSquare };
+      return { label: tx("Aufgaben"), Icon: CheckSquare };
     case "graph":
       return { label: "Graph", Icon: Network };
     case "training":
@@ -73,11 +74,11 @@ export function viewMeta(path: string) {
     case "tag":
       return { label: `#${arg}`, Icon: Hash };
     case "einstellungen":
-      return { label: "Einstellungen", Icon: Settings };
+      return { label: tx("Einstellungen"), Icon: Settings };
     case "backup":
       return { label: "Backup", Icon: DatabaseBackup };
     case "versionen":
-      return { label: `Versionen · ${arg.split("/").pop()!.replace(/\.md$/, "")}`, Icon: History };
+      return { label: tx`Versionen · ${arg.split("/").pop()!.replace(/\.md$/, "")}`, Icon: History };
     default:
       return { label: name, Icon: Hash };
   }

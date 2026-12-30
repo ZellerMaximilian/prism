@@ -1,7 +1,9 @@
-import { api, Annotation, baseName, dirName } from "../lib/api";
+import { api, Annotation, baseName, dirName, stem } from "../lib/api";
 import { useStore } from "../store";
 import { isIpadAnn, useAnn } from "./annStore";
 import { forgetEditorState } from "../editor/NoteEditor";
+import { ownFile } from "../lib/ownFiles";
+import { tx } from "../lib/i18n";
 
 const START = "<!-- prism:markierungen -->";
 const END = "<!-- /prism:markierungen -->";
@@ -11,21 +13,21 @@ const indent = (s: string) => s.split("\n").map((l) => `    ${l}`).join("\n");
 
 function render(pdf: string, anns: Annotation[]) {
   const name = baseName(pdf);
-  const lines: string[] = [START, `*Automatisch aus den Markierungen in [[${name}]] erzeugt – erneut erzeugen aktualisiert nur diesen Abschnitt.*`, ""];
+  const lines: string[] = [START, tx`*Automatisch aus den Markierungen in [[${name}]] erzeugt – erneut erzeugen aktualisiert nur diesen Abschnitt.*`, ""];
   let page = 0;
   for (const a of anns) {
     if (a.page !== page) {
       page = a.page;
-      lines.push(`### Seite ${page}`, "");
+      lines.push(tx`### Seite ${page}`, "");
     }
     const link = (text: string) => `[[${name}#ann=${a.id}|${label(text)}]]`;
-    if (a.kind === "note") lines.push(`- 📌 ${link(`Notiz S. ${a.page}`)}`);
-    else if (a.kind === "area") lines.push(`- ${link(a.text || useAnn.getState().ink[a.id] || `${isIpadAnn(a) ? "Stiftnotiz" : "Ausschnitt"} S. ${a.page}`)}`);
+    if (a.kind === "note") lines.push(`- 📌 ${link(tx`Notiz S. ${a.page}`)}`);
+    else if (a.kind === "area") lines.push(`- ${link(a.text || useAnn.getState().ink[a.id] || tx`${isIpadAnn(a) ? tx("Stiftnotiz") : tx("Ausschnitt")} S. ${a.page}`)}`);
     else if (a.text) lines.push(`- ${link(a.text)}`);
     else continue;
     if (a.comment.trim()) lines.push(indent(`- ${a.comment.trim()}`));
   }
-  if (!anns.length) lines.push("Noch keine Markierungen.");
+  if (!anns.length) lines.push(tx("Noch keine Markierungen."));
   lines.push("", END);
   return lines.join("\n");
 }
@@ -35,9 +37,9 @@ export async function summarizeAnnotations(pdf: string) {
   const st = useStore.getState();
   await useAnn.getState().load(pdf);
   const anns = (useAnn.getState().byPdf[pdf] ?? []).filter((a) => a.kind !== "link" || a.comment.trim());
-  const title = `${baseName(pdf).replace(/\.pdf$/i, "")} – Markierungen`;
   const dir = dirName(pdf);
-  const path = (dir ? dir + "/" : "") + title + ".md";
+  const path = ownFile((own) => `${dir ? dir + "/" : ""}${baseName(pdf).replace(/\.pdf$/i, "")} – ${own("Markierungen")}.md`);
+  const title = stem(path);
   const block = render(pdf, anns);
   const existing = st.files.some((f) => f.path === path) ? await api.readNote(path) : null;
   let text: string;
@@ -52,5 +54,5 @@ export async function summarizeAnnotations(pdf: string) {
   await st.refreshTree();
   st.bump();
   st.openFile(path, { pane: "other" });
-  st.notify(`${anns.length} Markierung(en) in „${title}“ zusammengefasst`);
+  st.notify(tx`${anns.length} Markierung(en) in „${title}“ zusammengefasst`);
 }

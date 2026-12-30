@@ -1,8 +1,10 @@
 import { api } from "../lib/api";
 import { useStore } from "../store";
+import { ownFile } from "../lib/ownFiles";
+import { tx } from "../lib/i18n";
 
 /** Vault file with your own LaTeX commands, e.g. \newcommand{\R}{\mathbb{R}}. */
-export const MACRO_FILE = "LaTeX-Makros.md";
+export const macroFile = () => ownFile((name) => `${name("LaTeX-Makros")}.md`);
 
 let macros: Record<string, string> = {};
 let version = 0;
@@ -57,14 +59,14 @@ function parseMacros(text: string): Record<string, string> {
 }
 
 export async function loadMacros() {
-  const exists = useStore.getState().files.some((f) => f.path === MACRO_FILE);
-  const text = exists ? await api.readNote(MACRO_FILE).catch(() => "") : "";
+  const exists = useStore.getState().files.some((f) => f.path === macroFile());
+  const text = exists ? await api.readNote(macroFile()).catch(() => "") : "";
   macros = parseMacros(text);
   version++;
   listeners.forEach((fn) => fn());
 }
 
-const MACRO_TEMPLATE = `# LaTeX-Makros
+const MACRO_TEMPLATE = tx`# LaTeX-Makros
 
 Eigene Befehle für alle Formeln in Prism. Änderungen gelten sofort nach dem Speichern.
 
@@ -83,10 +85,10 @@ Test: $\\abs{x} \\leq \\norm{v}$ für $x \\in \\R$ und $\\Kern(A)$.
 /** Open the macro file, creating it with examples the first time. */
 export async function openMacroFile() {
   const st = useStore.getState();
-  if (!st.files.some((f) => f.path === MACRO_FILE)) {
-    await api.createNote("", "LaTeX-Makros", MACRO_TEMPLATE);
+  if (!st.files.some((f) => f.path === macroFile())) {
+    await api.createNote("", tx("LaTeX-Makros"), MACRO_TEMPLATE);
     await st.refreshTree();
     await loadMacros();
   }
-  st.openFile(MACRO_FILE);
+  st.openFile(macroFile());
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { resolveTarget, useStore } from "../store";
+import { tx, txErr } from "./i18n";
 
 /**
  * Shows .drawio files as pictures. draw.io's own code does the drawing, in a sandboxed iframe
@@ -42,7 +43,7 @@ function start(): Promise<Window> {
     f.style.cssText = "position:fixed;left:-3000px;top:0;width:1200px;height:900px;border:0;visibility:hidden;pointer-events:none";
     const failed = setTimeout(() => {
       stop();
-      reject(new Error("Der Diagramm-Zeichner startet nicht"));
+      reject(new Error(tx("Der Diagramm-Zeichner startet nicht")));
     }, TIMEOUT);
     const onReady = (e: MessageEvent) => {
       if (e.source !== f.contentWindow || !e.data?.ready) return;
@@ -50,7 +51,7 @@ function start(): Promise<Window> {
       clearTimeout(failed);
       if (e.data.missing) {
         stop();
-        return reject(new Error("Prism wurde ohne draw.io gebaut. draw.io installieren, dann „npm run assets“ ausführen und Prism neu bauen."));
+        return reject(new Error(tx("Prism wurde ohne draw.io gebaut. draw.io installieren, dann „npm run assets“ ausführen und Prism neu bauen.")));
       }
       resolve(f.contentWindow!);
     };
@@ -86,7 +87,7 @@ async function render(xml: string, page: number | string): Promise<Diagram> {
   try {
     return await new Promise<Diagram>((resolve, reject) => {
       waiting.set(id, { resolve, reject });
-      setTimeout(() => waiting.delete(id) && reject(new Error("Zeitüberschreitung beim Zeichnen")), TIMEOUT);
+      setTimeout(() => waiting.delete(id) && reject(new Error(tx("Zeitüberschreitung beim Zeichnen"))), TIMEOUT);
       win.postMessage({ id, xml, page }, "*");
     });
   } finally {
@@ -122,14 +123,14 @@ export function watchDiagram(path: string, page: number | string, show: (d: Diag
       const [stamp] = await api.fileStamps([path]);
       if (live && stamp !== shown) {
         shown = stamp;
-        if (!stamp) show(null, "Datei nicht gefunden");
+        if (!stamp) show(null, tx("Datei nicht gefunden"));
         else {
           const d = await loadDiagram(path, page, stamp);
           if (live) show(d);
         }
       }
     } catch (e) {
-      if (live) show(null, e instanceof Error ? e.message : String(e));
+      if (live) show(null, e instanceof Error ? e.message : txErr(e));
     }
     busy = false;
   };

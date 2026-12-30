@@ -1,4 +1,4 @@
-import { TEMPLATE_DIR } from "../lib/vaultData";
+import { isTemplate } from "../lib/vaultData";
 import { col, isoIn, noteTables, num } from "./tables";
 import { baseName } from "../lib/api";
 
@@ -40,9 +40,9 @@ export function parseBody(notes: { path: string; body: string; mtime: number }[]
   // What stands in the daily note itself wins.
   for (const n of notes) {
     const date = isoIn(baseName(n.path));
-    if (!date || n.path.startsWith(TEMPLATE_DIR + "/")) continue;
+    if (!date || isTemplate(n.path)) continue;
     const line = (re: RegExp) => n.body.match(re)?.[1];
-    add(date, n.path, num(line(/^\s*(?:[-*]\s+)?(?:körper)?gewicht:\s*(\d[\d.,]*)/im)), parseSleep(line(/^\s*(?:[-*]\s+)?schlaf:\s*(\d.*)$/im)));
+    add(date, n.path, num(line(/^\s*(?:[-*]\s+)?(?:(?:körper)?gewicht|(?:body ?)?weight):\s*(\d[\d.,]*)/im)), parseSleep(line(/^\s*(?:[-*]\s+)?(?:schlaf|sleep):\s*(\d.*)$/im)));
   }
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
 }

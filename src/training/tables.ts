@@ -1,6 +1,6 @@
 import { baseName } from "../lib/api";
 import { splitRow } from "../lib/miniMarkdown";
-import { TEMPLATE_DIR } from "../lib/vaultData";
+import { isTemplate } from "../lib/vaultData";
 
 export interface RawTable {
   /** first and last line (0-based, inclusive) */
@@ -60,12 +60,12 @@ const FEEL = /(\d+(?:[.,]\d)?)(?:\s*\/\s*10)?/;
 export function noteTables(notes: { path: string; body: string; mtime: number }[]): NoteTable[] {
   const out: NoteTable[] = [];
   for (const n of notes) {
-    if (n.path.startsWith(TEMPLATE_DIR + "/")) continue;
+    if (isTemplate(n.path)) continue;
     const lines = n.body.split("\n");
     for (const t of rawTables(n.body)) {
       let feel: number | null = null;
       for (let k = t.end + 1; k < Math.min(lines.length, t.end + 4); k++) {
-        const m = lines[k].match(/gefühl:\s*(\d+(?:[.,]\d)?)\s*\/\s*10/i);
+        const m = lines[k].match(/(?:gefühl|feeling):\s*(\d+(?:[.,]\d)?)\s*\/\s*10/i);
         if (m) feel = num(m[1]);
       }
       const dateCol = col(t.head, DATE_COL);
@@ -73,7 +73,7 @@ export function noteTables(notes: { path: string; body: string; mtime: number }[
         out.push({ ...t, path: n.path, date: noteDate(n), feel, dated: false });
         continue;
       }
-      const feelCol = col(t.head, /gefühl/);
+      const feelCol = col(t.head, /gefühl|feeling/);
       const days = new Map<string, RawTable["rows"]>();
       let date = noteDate(n);
       for (const r of t.rows) {

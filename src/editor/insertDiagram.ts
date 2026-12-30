@@ -3,6 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { api, baseName, dirName } from "../lib/api";
 import { registry } from "./registry";
 import { useStore } from "../store";
+import { txErr } from "../lib/i18n";
 
 /** Pick a .drawio file, copy it next to the note (unless it is in the vault already) and embed it. */
 export async function insertDiagram(view: EditorView) {
@@ -21,6 +22,6 @@ export async function insertDiagram(view: EditorView) {
     const twins = useStore.getState().files.filter((f) => baseName(f.path).toLowerCase() === baseName(path).toLowerCase());
     registry.insertBlock(view, `![[${twins.length > 1 ? path : baseName(path)}]]`);
   } catch (e) {
-    st.notify(String(e));
+    st.notify(txErr(e));
   }
 }

@@ -15,6 +15,7 @@ import { ago, useVault, ViewHeader } from "./common";
 import { ExamRow, fmtDays, Stat, useLearnData } from "./Learn";
 import { ExamDialog } from "./LearnSettings";
 import { TaskRow } from "./Tasks";
+import { count, tx } from "../lib/i18n";
 
 const open = (path: string) => useStore.getState().openFile(path);
 const queueSize = (cards: Card[], states: Parameters<typeof buildQueue>[1], exams: Exam[]) => {
@@ -46,14 +47,14 @@ function SubjectList() {
       }))
       .sort((a, b) => (a.exam?.date ?? "9999").localeCompare(b.exam?.date ?? "9999") || a.folder.localeCompare(b.folder));
   }, [files, cards, states, exams, tasks]);
-  if (!loaded) return <div className="view">Lade Fächer …</div>;
+  if (!loaded) return <div className="view">{tx("Lade Fächer …")}</div>;
   return (
     <div className="view">
-      <ViewHeader title="Fächer" sub="Jeder Ordner mit Notizen oder PDFs ist ein Fach" />
+      <ViewHeader title={tx("Fächer")} sub={tx("Jeder Ordner mit Notizen oder PDFs ist ein Fach")} />
       {!rows.length && (
         <div className="hint-box">
           <LibraryBig size={18} />
-          <div>Leg einen Ordner wie „Uni/Analysis 2“ an und pack Notizen oder PDFs hinein, dann erscheint er hier.</div>
+          <div>{tx("Leg einen Ordner wie „Uni/Analysis 2“ an und pack Notizen oder PDFs hinein, dann erscheint er hier.")}</div>
         </div>
       )}
       <div className="deck-list">
@@ -62,10 +63,10 @@ function SubjectList() {
             <div className="min-w-0 flex-1">
               <div className="deck-name">
                 <LibraryBig size={14} /> {baseName(r.folder)}
-                {r.exam && <span className="exam-chip">Klausur {fmtDays(daysUntil(r.exam.date))}</span>}
+                {r.exam && <span className="exam-chip">{tx("Klausur")} {fmtDays(daysUntil(r.exam.date))}</span>}
               </div>
               <div className="deck-sub">
-                {[dirName(r.folder), `${r.files} ${r.files === 1 ? "Datei" : "Dateien"}`, r.tasks && `${r.tasks} offene ${r.tasks === 1 ? "Aufgabe" : "Aufgaben"}`].filter(Boolean).join(" · ")}
+                {[dirName(r.folder), count(r.files, "Datei", "Dateien"), r.tasks && count(r.tasks, "offene Aufgabe", "offene Aufgaben")].filter(Boolean).join(" · ")}
               </div>
             </div>
             {!!r.due && <span className="side-badge">{r.due}</span>}
@@ -103,7 +104,7 @@ function Subject({ folder }: { folder: string }) {
   );
   const notes = useMemo(() => vault.notes.filter((n) => within(n.path, folder)).sort((a, b) => b.mtime - a.mtime), [vault.notes, folder]);
 
-  if (!loaded) return <div className="view">Lade Fach …</div>;
+  if (!loaded) return <div className="view">{tx("Lade Fach …")}</div>;
   const exam = examOf(folder, exams);
   const due = queueSize(cards, states, exams);
   const begun = cards.filter((c) => states[c.id] && states[c.id].state !== 0).length;
@@ -114,19 +115,19 @@ function Subject({ folder }: { folder: string }) {
       <ViewHeader title={baseName(folder)} sub={dirName(folder) || undefined}>
         {!exam && (
           <button className="btn-ghost" onClick={() => setDialog("new")}>
-            <Plus size={15} /> Klausur
+            <Plus size={15} /> {tx("Klausur")}
           </button>
         )}
         <button className="btn" disabled={!due} onClick={learn}>
-          <GraduationCap size={15} /> {due ? `Weiterlernen (${due})` : "Nichts fällig"}
+          <GraduationCap size={15} /> {due ? tx`Weiterlernen (${due})` : tx("Nichts fällig")}
         </button>
       </ViewHeader>
 
       <div className="stat-row">
-        <Stat label="Klausur" value={exam ? fmtDays(daysUntil(exam.date)) : "–"} />
-        <Stat label="Heute fällig" value={due} />
-        <Stat label="Karten begonnen" value={cards.length ? `${Math.round((begun / cards.length) * 100)} %` : "–"} hint={`${begun} von ${cards.length}`} />
-        <Stat label="Offene Aufgaben" value={tasks.length} />
+        <Stat label={tx("Klausur")} value={exam ? fmtDays(daysUntil(exam.date)) : "–"} />
+        <Stat label={tx("Heute fällig")} value={due} />
+        <Stat label={tx("Karten begonnen")} value={cards.length ? `${Math.round((begun / cards.length) * 100)} %` : "–"} hint={tx`${begun} von ${cards.length}`} />
+        <Stat label={tx("Offene Aufgaben")} value={tasks.length} />
       </div>
 
       {exam && (
@@ -137,14 +138,14 @@ function Subject({ folder }: { folder: string }) {
 
       {!!tasks.length && (
         <section>
-          <h3 className="view-h">Aufgaben</h3>
+          <h3 className="view-h">{tx("Aufgaben")}</h3>
           {tasks.slice(0, 8).map(({ t, at }) => {
             const id = `${t.path}:${t.line}`;
             return <TaskRow key={id} t={t} at={at} now={Date.now()} remindAt={null} editing={editing === id} onEdit={(on) => setEditing(on ? id : null)} />;
           })}
           {tasks.length > 8 && (
             <button className="link-btn" onClick={() => open("prism:aufgaben")}>
-              {tasks.length - 8} weitere
+              {tasks.length - 8} {tx("weitere")}
             </button>
           )}
         </section>
@@ -152,8 +153,8 @@ function Subject({ folder }: { folder: string }) {
 
       <div className="subject-cols">
         <section>
-          <h3 className="view-h">Weiterlesen</h3>
-          {!pdfs.length && <p className="rp-empty">Noch keine PDFs in diesem Ordner.</p>}
+          <h3 className="view-h">{tx("Weiterlesen")}</h3>
+          {!pdfs.length && <p className="rp-empty">{tx("Noch keine PDFs in diesem Ordner.")}</p>}
           {pdfs.slice(0, 6).map(({ path, pos }) => (
             <button key={path} className="subject-file" onClick={() => open(path)}>
               <BookOpen size={14} className="text-[var(--pdf)]" />
@@ -161,7 +162,7 @@ function Subject({ folder }: { folder: string }) {
                 {baseName(path).replace(/\.pdf$/i, "")}
                 {dirName(path) !== folder && <span className="subject-info"> · {baseName(dirName(path))}</span>}
               </span>
-              <span className="subject-info">{pos?.page && pos.pages ? `S. ${pos.page} / ${pos.pages}` : pos ? "" : "neu"}</span>
+              <span className="subject-info">{pos?.page && pos.pages ? tx`S. ${pos.page} / ${pos.pages}` : pos ? "" : tx("neu")}</span>
               {pos?.page && pos.pages && (
                 <span className="progress">
                   <span style={{ width: `${(pos.page / pos.pages) * 100}%` }} />
@@ -171,8 +172,8 @@ function Subject({ folder }: { folder: string }) {
           ))}
         </section>
         <section>
-          <h3 className="view-h">Zuletzt bearbeitet</h3>
-          {!notes.length && <p className="rp-empty">Noch keine Notizen in diesem Ordner.</p>}
+          <h3 className="view-h">{tx("Zuletzt bearbeitet")}</h3>
+          {!notes.length && <p className="rp-empty">{tx("Noch keine Notizen in diesem Ordner.")}</p>}
           {notes.slice(0, 6).map((n) => (
             <NoteRow key={n.path} path={n.path} mtime={n.mtime} />
           ))}
@@ -210,12 +211,12 @@ function RecentMarks({ folder }: { folder: string }) {
   if (!marks.length) return null;
   return (
     <section>
-      <h3 className="view-h">Neueste Markierungen</h3>
+      <h3 className="view-h">{tx("Neueste Markierungen")}</h3>
       <div className="subject-marks">
         {marks.map((a) => (
           <button key={a.id} className="subject-mark" onClick={() => useStore.getState().openFile(a.pdf, { jump: { annId: a.id } })}>
             <span className="subject-info">
-              <PenLine size={11} /> {baseName(a.pdf).replace(/\.pdf$/i, "")}, S. {a.page}
+              <PenLine size={11} /> {baseName(a.pdf).replace(/\.pdf$/i, "")}{tx(", S.")} {a.page}
             </span>
             {a.text ? <span className="ann-item-text">{a.text}</span> : a.kind === "area" ? <AreaThumb a={a} /> : null}
             {a.comment && <span className="ann-item-text italic">{a.comment}</span>}

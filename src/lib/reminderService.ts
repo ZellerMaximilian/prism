@@ -6,6 +6,7 @@ import { refreshVaultData, useVaultData } from "./vaultData";
 import { DEFAULT_REMINDERS, Reminder, ReminderPrefs, reminders } from "./deadlines";
 import { useLearnSettings } from "../learn/settings";
 import { openAt } from "../views/common";
+import { tx } from "./i18n";
 
 interface ReminderState {
   prefs: ReminderPrefs;
@@ -52,7 +53,7 @@ async function notifySystem(title: string, body: string) {
 function fire(r: Reminder, prefs: ReminderPrefs) {
   if (prefs.system) void notifySystem(r.title, r.body);
   const task = r.task;
-  useStore.getState().notify(`⏰ ${r.title} – ${r.body}`, task ? { label: "Öffnen", run: () => openAt(task.path, task.line) } : { label: "Lernen", run: () => useStore.getState().openFile("prism:lernen") });
+  useStore.getState().notify(`⏰ ${r.title} – ${r.body}`, task ? { label: tx("Öffnen"), run: () => openAt(task.path, task.line) } : { label: tx("Lernen"), run: () => useStore.getState().openFile("prism:lernen") });
 }
 
 async function check() {
@@ -100,6 +101,6 @@ export async function startReminders() {
 
 /** Send a test notification so macOS asks for permission right away. */
 export async function testNotification() {
-  await notifySystem("Prism", "So sehen Erinnerungen aus. 👋");
-  useStore.getState().notify("Test-Erinnerung gesendet – erscheint sie nicht, erlaube Prism in den Systemeinstellungen → Mitteilungen.");
+  await notifySystem("Prism", tx("So sehen Erinnerungen aus. 👋"));
+  useStore.getState().notify(tx("Test-Erinnerung gesendet – erscheint sie nicht, erlaube Prism in den Systemeinstellungen → Mitteilungen."));
 }

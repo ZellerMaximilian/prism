@@ -4,6 +4,7 @@ import { Guide, GUIDES, markTip, tipsSeen } from "../lib/help";
 import { inlineMd } from "../lib/miniMarkdown";
 import { usePrefs } from "../lib/prefs";
 import { activeTab, useStore } from "../store";
+import { tx } from "../lib/i18n";
 
 export const GuideText = ({ text }: { text: string }) => <span className="md" dangerouslySetInnerHTML={{ __html: inlineMd(text) }} />;
 
@@ -29,7 +30,7 @@ export function Hint() {
     setHint(null);
   };
   return (
-    <aside className="hint" aria-label="Tipp">
+    <aside className="hint" aria-label={tx("Tipp")}>
       <Lightbulb size={16} />
       <div>
         <b>{hint.title}</b>
@@ -37,11 +38,11 @@ export function Hint() {
           <GuideText text={hint.text} />
         </p>
         <div className="hint-foot">
-          <button onClick={close}>Verstanden</button>
-          <button onClick={() => (close(), useStore.getState().openFile("prism:hilfe"))}>Alle Tipps</button>
+          <button onClick={close}>{tx("Verstanden")}</button>
+          <button onClick={() => (close(), useStore.getState().openFile("prism:hilfe"))}>{tx("Alle Tipps")}</button>
         </div>
       </div>
-      <button className="icon-btn sm" aria-label="Schließen" onClick={close}>
+      <button className="icon-btn sm" aria-label={tx("Schließen")} onClick={close}>
         <X size={13} />
       </button>
     </aside>

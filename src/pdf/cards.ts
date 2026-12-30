@@ -1,17 +1,19 @@
-import { api, Annotation, baseName, dirName } from "../lib/api";
+import { api, Annotation, baseName, dirName, stem } from "../lib/api";
 import { useStore } from "../store";
 import { registry } from "../editor/registry";
 import { editMasks, pictureFrag } from "../lib/occlusion";
 import { areaCanvas, saveCanvas } from "./areaImage";
 import { refreshVaultData } from "../lib/vaultData";
+import { ownFile } from "../lib/ownFiles";
+import { tx } from "../lib/i18n";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").replace(/\|/g, "/").replace(/\[\[|\]\]/g, "").trim();
 
-const source = (ann: Annotation) => `[[${baseName(ann.pdf)}#ann=${ann.id}|↗ S. ${ann.page}]]`;
+const source = (ann: Annotation) => tx`[[${baseName(ann.pdf)}#ann=${ann.id}|↗ S. ${ann.page}]]`;
 
 /** Turn a marked passage into a flashcard. */
 export function cardFromAnnotation(ann: Annotation, question: string) {
-  const answer = ann.kind === "area" || !ann.text ? "Siehe Ausschnitt" : clean(ann.text);
+  const answer = ann.kind === "area" || !ann.text ? tx("Siehe Ausschnitt") : clean(ann.text);
   return addCard(ann.pdf, `- ${clean(question)} :: ${answer} ${source(ann)}`);
 }
 
@@ -34,9 +36,9 @@ export async function coverArea(ann: Annotation) {
 async function addCard(pdf: string, line: string) {
   const st = useStore.getState();
   const name = baseName(pdf);
-  const title = `${name.replace(/\.pdf$/i, "")} – Karteikarten`;
   const dir = dirName(pdf);
-  const path = (dir ? dir + "/" : "") + title + ".md";
+  const path = ownFile((own) => `${dir ? dir + "/" : ""}${name.replace(/\.pdf$/i, "")} – ${own("Karteikarten")}.md`);
+  const title = stem(path);
   const view = registry.get(path);
   if (view) {
     // Note is open: append in the editor so nothing gets overwritten.
@@ -45,11 +47,11 @@ async function addCard(pdf: string, line: string) {
     view.dispatch({ changes: { from: end, insert: sep + line + "\n" } });
   } else {
     const exists = st.files.some((f) => f.path === path);
-    const text = exists ? await api.readNote(path) : `Karteikarten aus [[${name}]]. Lernen über „Lernen“ in der Seitenleiste.\n\n`;
+    const text = exists ? await api.readNote(path) : tx`Karteikarten aus [[${name}]]. Lernen über „Lernen“ in der Seitenleiste.\n\n`;
     await api.writeNote(path, `${text.replace(/\n*$/, "\n")}${line}\n`);
     if (!exists) await st.refreshTree();
     st.bump();
   }
   void refreshVaultData();
-  st.notify(`Karteikarte in „${title}“ angelegt`);
+  st.notify(tx`Karteikarte in „${title}“ angelegt`);
 }

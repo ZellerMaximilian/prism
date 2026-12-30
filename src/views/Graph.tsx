@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { useVault, ViewHeader } from "./common";
 import { iconOf } from "../lib/icons";
 import { buildGroups, communities, folderChain, Group, GroupMode, hull, mix, tagChain } from "../lib/graphGroups";
+import { tx } from "../lib/i18n";
 
 interface Node {
   id: string;
@@ -18,10 +19,10 @@ interface Node {
 }
 
 const MODES: { id: GroupMode; label: string; title: string }[] = [
-  { id: "ordner", label: "Ordner", title: "Jeder Ordner ein Bereich, Unterordner liegen darin" },
-  { id: "tags", label: "Tags", title: "Notizen mit demselben #tag" },
-  { id: "links", label: "Themen", title: "Was untereinander stark verlinkt ist" },
-  { id: "aus", label: "Aus", title: "Nur Verbindungen, keine Gruppen" },
+  { id: "ordner", label: tx("Ordner"), title: tx("Jeder Ordner ein Bereich, Unterordner liegen darin") },
+  { id: "tags", label: "Tags", title: tx("Notizen mit demselben #tag") },
+  { id: "links", label: tx("Themen"), title: tx("Was untereinander stark verlinkt ist") },
+  { id: "aus", label: tx("Aus"), title: tx("Nur Verbindungen, keine Gruppen") },
 ];
 const MODE_KEY = "prism.graphMode";
 
@@ -469,17 +470,17 @@ export function GraphView() {
   const nodes = sim.current.nodes;
   return (
     <div className="view graph-view">
-      <ViewHeader title="Graph" sub={`${nodes.length} Dateien · ${sim.current.edges.length} Verbindungen`}>
-        <div className="seg sm" role="group" aria-label="Gruppieren nach">
+      <ViewHeader title="Graph" sub={tx`${nodes.length} Dateien · ${sim.current.edges.length} Verbindungen`}>
+        <div className="seg sm" role="group" aria-label={tx("Gruppieren nach")}>
           {MODES.map((m) => (
             <button key={m.id} className={mode === m.id ? "on" : ""} title={m.title} onClick={() => chooseMode(m.id)}>
               {m.label}
             </button>
           ))}
         </div>
-        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder="Hervorheben …" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input className="view-input" autoCorrect="off" spellCheck={false} placeholder={tx("Hervorheben …")} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <label className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
-          <input type="checkbox" checked={orphans} onChange={(e) => setOrphans(e.target.checked)} /> Unverlinkte
+          <input type="checkbox" checked={orphans} onChange={(e) => setOrphans(e.target.checked)} /> {tx("Unverlinkte")}
         </label>
       </ViewHeader>
       <div className="graph-legend">
@@ -487,7 +488,7 @@ export function GraphView() {
           <button
             key={g.key}
             className={focus === g.key ? "on" : ""}
-            title={focus === g.key ? "Alles zeigen" : "Nur diese Gruppe hervorheben"}
+            title={focus === g.key ? tx("Alles zeigen") : tx("Nur diese Gruppe hervorheben")}
             onMouseEnter={() => (hoverGroup.current = g.key)}
             onMouseLeave={() => (hoverGroup.current = null)}
             onClick={() => focusGroup(g)}
@@ -497,7 +498,7 @@ export function GraphView() {
             {g.label} <small>{g.members.length}</small>
           </button>
         ))}
-        {mode !== "aus" && !groups.length && <span>Hier gibt es noch nichts zu gruppieren.</span>}
+        {mode !== "aus" && !groups.length && <span>{tx("Hier gibt es noch nichts zu gruppieren.")}</span>}
       </div>
       <canvas
         ref={canvas}

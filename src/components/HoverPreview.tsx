@@ -10,6 +10,7 @@ import { loadDiagram } from "../lib/drawio";
 import { loadPdf } from "../pdf/pdfCache";
 import { colorValue, isIpadAnn, useAnn } from "../pdf/annStore";
 import { getMacros } from "../editor/mathMacros";
+import { tx } from "../lib/i18n";
 
 interface HoverState {
   target: string | null;
@@ -164,7 +165,7 @@ export function HoverPreview() {
           setContent({
             kind: "pdf",
             title: baseName(file.path).replace(/\.pdf$/i, ""),
-            sub: `Seite ${page}`,
+            sub: tx`Seite ${page}`,
             img,
             comment: ann?.comment || undefined,
           });
@@ -208,9 +209,9 @@ export function HoverPreview() {
       onMouseEnter={() => clearTimeout(hideTimer)}
       onMouseLeave={() => hoverPreview.leave()}
     >
-      {content.kind === "loading" && <div className="hp-loading">Lade Vorschau …</div>}
+      {content.kind === "loading" && <div className="hp-loading">{tx("Lade Vorschau …")}</div>}
       {content.kind === "missing" && (
-        <div className="hp-loading">„{content.name}“ gibt es noch nicht – ein Klick legt die Notiz an.</div>
+        <div className="hp-loading">„{content.name}{tx("“ gibt es noch nicht – ein Klick legt die Notiz an.")}</div>
       )}
       {content.kind === "note" && (
         <>

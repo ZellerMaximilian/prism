@@ -167,7 +167,7 @@ fn note_title(rel: &str, content: &str) -> String {
         .unwrap_or(rel)
         .trim_end_matches(".md")
         .to_string();
-    if stem.starts_with("Unbenannt") {
+    if stem.starts_with("Unbenannt") || stem.starts_with("Untitled") {
         if let Some(c) = H1_RE.captures(content) {
             return c[1].to_string();
         }
@@ -302,13 +302,16 @@ fn get_vault(app: tauri::AppHandle, state: State<AppState>) -> R<Option<String>>
 }
 
 #[tauri::command]
-fn open_vault(app: tauri::AppHandle, state: State<AppState>, path: String) -> R<String> {
+fn open_vault(app: tauri::AppHandle, state: State<AppState>, path: String, lang: Option<String>) -> R<String> {
     let root = PathBuf::from(&path);
     let fresh = !root.exists();
     fs::create_dir_all(&root).map_err(err)?;
     if fresh {
-        let welcome = include_str!("welcome.md");
-        fs::write(root.join("Willkommen.md"), welcome).map_err(err)?;
+        let (name, text) = match lang.as_deref() {
+            Some("en") => ("Welcome.md", include_str!("welcome.en.md")),
+            _ => ("Willkommen.md", include_str!("welcome.md")),
+        };
+        fs::write(root.join(name), text).map_err(err)?;
     }
     allow_assets(&app, &root);
     let v = open_vault_at(root)?;
