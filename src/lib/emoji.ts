@@ -1,0 +1,16 @@
+/** Emoji for note icons, with German search words. One entry per line group: "emoji word word". */
+const RAW: Record<string, string> = {
+  "Uni & Lernen": `📘 buch blau skript|📗 buch grün|📕 buch rot|📙 buch orange|📚 bücher bibliothek literatur|📖 lesen buch offen|📓 heft notizbuch|📒 notizen heft|📝 notiz schreiben mitschrift|✏️ stift bleistift zeichnen|🖊️ kuli stift|🎓 uni abschluss studium klausur|🏫 schule uni|🧠 gehirn lernen wissen|💡 idee glühbirne|🗂️ karteikarten ordner|📑 markierungen dokument|📄 dokument seite|📋 liste protokoll|📌 wichtig pin|🔖 lesezeichen|🧾 beleg zettel|❓ frage|❗ wichtig achtung|✅ fertig erledigt haken|🎯 ziel`,
+  "Mathe, Technik & Forschung": `📐 geometrie mathe lineal|📏 lineal messen|🧮 rechnen abakus mathe|➗ mathe division|➕ plus addition|♾️ unendlich analysis|📈 kurve wachstum funktion diagramm|📉 kurve fallend|📊 statistik diagramm balken|🔢 zahlen|🔣 symbole formel|〰️ welle signal signalverarbeitung|🌊 welle fourier signal|📡 antenne signal funk|📶 signal empfang|🎚️ regler filter|🔊 ton audio lautsprecher|⚡ strom elektrotechnik energie|🔌 strom stecker|🔋 batterie akku|🧲 magnet physik|⚛️ atom physik|🔬 mikroskop bio forschung|🔭 teleskop astronomie|🧪 chemie labor|🧬 dna biologie genetik|⚙️ zahnrad maschine technik|🔧 werkzeug|🔩 schraube mechanik|🛠️ werkzeug bauen|🤖 roboter ki|💻 laptop informatik programmieren|🖥️ computer|⌨️ tastatur code|🐍 python schlange|🧩 puzzle logik|🔗 link verbindung|🕸️ netz graph netzwerk|🌐 web internet|🔐 sicherheit kryptographie|🗄️ datenbank archiv|💾 speichern|🧱 bausteine`,
+  "Sport & Gesundheit": `🏋️ training gym hantel kraft|💪 muskel stark training|🏃 laufen joggen|🚴 rad fahrrad|🏊 schwimmen|🧗 klettern|🧘 yoga meditation|⚽ fußball|🏀 basketball|🎾 tennis|🏐 volleyball|⛷️ ski|🥾 wandern|🏆 pokal bestleistung|🥇 gold erster|❤️ herz gesundheit|🩺 arzt gesundheit|💊 medizin tablette|😴 schlaf|🥗 salat ernährung|🍎 apfel essen|🥩 fleisch protein|🥚 ei protein|🍳 kochen rezept|🍕 pizza|🍝 nudeln|☕ kaffee|🥤 trinken`,
+  "Alltag & Planung": `📅 kalender termin datum|🗓️ kalender woche|⏰ wecker zeit frist|⏳ sanduhr zeit|🏠 haus wohnung|🛒 einkauf einkaufen|🧹 putzen haushalt|💰 geld finanzen|💶 euro geld|💳 karte bank|🏦 bank|📬 post brief|✉️ mail brief|📞 telefon|🔑 schlüssel|🚗 auto|🚆 zug bahn|✈️ reise flug urlaub|🧳 koffer reise|🗺️ karte reise|🏖️ strand urlaub|🎁 geschenk|🎂 geburtstag|🎉 feier party|👥 gruppe team leute|👤 person|🤝 treffen meeting handschlag|💼 arbeit job büro|🧑‍💻 arbeit programmieren|📷 foto kamera|🎵 musik|🎸 gitarre|🎮 spiel gaming|🎬 film|🎨 kunst design|📰 nachrichten`,
+  "Natur & Symbole": `⭐ stern favorit|🌟 stern|✨ glitzer neu|🔥 feuer wichtig|🚀 rakete projekt start|🌱 pflanze wachstum|🌳 baum|🌸 blume|🍀 glück klee|🌞 sonne|🌙 mond nacht|☁️ wolke|🌈 regenbogen|🔺 dreieck prisma|💎 diamant|🔴 rot punkt|🟠 orange punkt|🟡 gelb punkt|🟢 grün punkt|🔵 blau punkt|🟣 lila punkt|⚫ schwarz punkt|⚪ weiß punkt|🟥 rot quadrat|🟩 grün quadrat|🟦 blau quadrat|🚧 baustelle in arbeit|⚠️ warnung achtung|🛑 stopp|♻️ recycling wiederholen|🔒 schloss privat|👀 augen ansehen|👍 gut daumen|😀 lachen smiley|🤔 nachdenken|😎 cool|🥳 feiern|🐶 hund|🐱 katze|🦊 fuchs|🦉 eule wissen|🐝 biene|🐢 schildkröte langsam|🌍 erde welt`,
+};
+
+export const EMOJI = Object.entries(RAW).map(([name, s]) => ({
+  name,
+  items: s.split("|").map((x) => {
+    const i = x.indexOf(" ");
+    return { e: x.slice(0, i), keys: x.slice(i + 1) };
+  }),
+}));

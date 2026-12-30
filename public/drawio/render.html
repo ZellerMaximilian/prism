@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Draws .drawio files with draw.io's own code (see docs/TECHNIK.md). Runs in a sandboxed iframe: no access to Prism, no network. -->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src tauri: http: https: 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'">
+<body style="margin:0">
+<script>
+  window.onerror = (m, src, line) => window.parent.postMessage({ fail: m + " (" + String(src).split("/").pop() + ":" + line + ")" }, "*");
+  window.isLocalStorage = false;
+  window.urlParams = { offline: "1", dark: "0", math: "0" };
+  window.mxLoadStylesheets = false;
+  window.mxLoadResources = false;
+  window.mxBasePath = "mxgraph";
+  window.STENCIL_PATH = "stencils";
+  window.SHAPES_PATH = "shapes";
+</script>
+<script src="app.min.js"></script>
+<script src="stencils.min.js"></script>
+<script src="shapes.min.js"></script>
+<script>
+  const missing = typeof Graph === "undefined";
+  if (!missing) mxStencilRegistry.allowEval = false;
+
+  function modelsOf(xml) {
+    const root = mxUtils.parseXml(xml).documentElement;
+    if (root.nodeName === "mxGraphModel") return [{ name: "", load: () => root }];
+    if (root.nodeName !== "mxfile") throw new Error("Das ist keine draw.io-Datei");
+    return Array.from(root.getElementsByTagName("diagram")).map((d, i) => ({ name: d.getAttribute("name") || "Seite " + (i + 1), load: () => Editor.parseDiagramNode(d) }));
+  }
+
+  function draw(model) {
+    const box = document.createElement("div");
+    box.style.cssText = "position:absolute;left:0;top:0;width:100px;height:100px;overflow:hidden";
+    document.body.appendChild(box);
+    const graph = new Graph(box);
+    try {
+      graph.setEnabled(false);
+      graph.pageVisible = false;
+      graph.gridEnabled = false;
+      new mxCodec(model.ownerDocument).decode(model, graph.getModel());
+      const bg = model.getAttribute("background");
+      const svg = graph.getSvg(bg && bg !== "none" ? bg : null, 1, 8, false, null, true);
+      svg.style.colorScheme = "light";
+      return { svg: new XMLSerializer().serializeToString(svg), w: parseFloat(svg.getAttribute("width")), h: parseFloat(svg.getAttribute("height")) };
+    } finally {
+      graph.destroy();
+      box.remove();
+    }
+  }
+
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent || !e.data || typeof e.data.xml !== "string") return;
+    const { id, xml, page } = e.data;
+    let reply;
+    try {
+      const all = modelsOf(xml);
+      if (!all.length) throw new Error("Die Datei enthält keine Seite");
+      const byName = all.findIndex((p) => p.name.toLowerCase() === String(page).toLowerCase());
+      const i = byName >= 0 ? byName : typeof page === "number" && all[page] ? page : 0;
+      reply = { id, pages: all.map((p) => p.name), page: i, ...draw(all[i].load()) };
+    } catch (err) {
+      reply = { id, error: String((err && err.message) || err) };
+    }
+    window.parent.postMessage(reply, "*");
+  });
+  window.parent.postMessage({ ready: true, missing }, "*");
+</script>

@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-demo
+*.tsbuildinfo
+src-tauri/target
+src-tauri/gen
+.DS_Store
+
+# made by scripts/assets.mjs
+public/pdfjs
+public/drawio/*.js
+
+# personal
+.prism
+.env*
+CLAUDE.md
+.claude/settings.local.json
