@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { EditorSelection, EditorState, Extension } from "@codemirror/state";
 import { EditorView, drawSelection, dropCursor, keymap, placeholder, highlightActiveLine } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import { openSearchPanel, search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from "@codemirror/autocomplete";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
@@ -34,6 +34,8 @@ import { EmojiPicker } from "../components/EmojiPicker";
 import { ContextMenu } from "../components/ContextMenu";
 import { prefs, usePrefs } from "../lib/prefs";
 import { deletePath, moveFile } from "../lib/fileActions";
+import { useFavorites } from "../lib/favorites";
+import { printNote } from "../lib/print";
 import { tx, txErr } from "../lib/i18n";
 
 const codeHighlight = HighlightStyle.define([
@@ -69,6 +71,26 @@ const wrap = (mark: string) => (view: EditorView) => {
   return true;
 };
 
+/** The search bar of CodeMirror in the language of the interface. */
+const searchTexts = EditorState.phrases.of({
+  Find: tx("Suchen"),
+  Replace: tx("Ersetzen durch"),
+  next: tx("Weiter"),
+  previous: tx("Zurück"),
+  "match case": tx("Groß/klein"),
+  "by word": tx("Ganzes Wort"),
+  replace: tx("Ersetzen"),
+  "replace all": tx("Alle ersetzen"),
+  close: tx("Schließen"),
+});
+
+/** Find and replace in an open note. */
+export function findInNote(path: string) {
+  const view = registry.get(path);
+  if (view) openSearchPanel(view);
+  return !!view;
+}
+
 const states = new Map<string, EditorState>();
 
 /** Drop the cached editor state, e.g. after the file was rewritten by Prism itself. */
@@ -101,6 +123,8 @@ function extensions(path: string, onChange: (text: string, saved: boolean) => vo
     dropCursor(),
     highlightActiveLine(),
     highlightSelectionMatches(),
+    search({ top: true, scrollToMatch: (range) => EditorView.scrollIntoView(range, { y: "center" }) }),
+    searchTexts,
     closeBrackets(),
     indentUnit.of("    "),
     EditorState.tabSize.of(4),
@@ -215,6 +239,7 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
   const files = useStore((s) => s.files);
   const icons = useVaultData((s) => s.icons);
   const icon = useStore((s) => readIcon(s.live[path] ?? ""));
+  const favorite = useFavorites((s) => s.paths.includes(path));
   const [picker, setPicker] = useState<{ x: number; y: number } | null>(null);
   const openPicker = (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -349,6 +374,9 @@ export function NoteEditor({ path, pane }: { path: string; pane: number }) {
             onClose={() => setMenu(null)}
             items={[
               { label: tx("Daneben öffnen"), action: () => useStore.getState().openFile(path, { pane: "other" }) },
+              { label: favorite ? tx("Aus Favoriten entfernen") : tx("Zu Favoriten"), action: () => void useFavorites.getState().toggle(path) },
+              { label: tx("Suchen und ersetzen"), action: () => setTimeout(() => findInNote(path), 0) },
+              { label: tx("Drucken oder als PDF sichern"), action: () => void printNote(path) },
               { label: tx("Umbenennen"), action: () => (titleRef.current?.focus(), titleRef.current?.select()) },
               { label: tx("Frühere Versionen"), action: () => useStore.getState().openFile(`prism:versionen/${path}`) },
               { separator: true },

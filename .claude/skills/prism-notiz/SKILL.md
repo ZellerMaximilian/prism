@@ -20,7 +20,7 @@ Prism liest normale Markdown-Dateien in einem Ordner (dem Vault, meist `~/Prism`
   ```
   Tags gehen auch im Text: `#klausur`.
 - **Listen** mit `- `, **eingerückt mit genau 4 Leerzeichen**. Eingerückter Text wird nie zu Code.
-- Fett, kursiv, `Code`, ~~durchgestrichen~~, Zitate mit `>` und Tabellen wie in GitHub-Markdown. Kein HTML, keine Callouts wie `> [!note]`. `<!-- … -->` bleibt unsichtbar.
+- Fett, kursiv, `Code`, ~~durchgestrichen~~, Zitate mit `>` und Tabellen wie in GitHub-Markdown. Kein HTML. Merkkästen: `> [!satz] Titel`, darunter Zeilen mit `> ` (Arten: hinweis, tipp, warnung, gefahr, frage, beispiel, definition, satz, beweis); sparsam einsetzen. `<!-- … -->` bleibt unsichtbar.
 
 ## Mathe (KaTeX)
 

@@ -1,5 +1,6 @@
-import { CheckSquare, CircleHelp, House, DatabaseBackup, Dumbbell, GraduationCap, Hash, History, LibraryBig, ListTree, Network, Settings } from "lucide-react";
+import { CalendarRange, CheckSquare, CircleHelp, House, DatabaseBackup, Dumbbell, GraduationCap, Hash, History, LibraryBig, ListTree, Network, Settings } from "lucide-react";
 import { BackupView } from "./Backup";
+import { CalendarView } from "./Calendar";
 import { CardsView } from "./Cards";
 import { LearnDashboard, ReviewView } from "./Learn";
 import { TasksView } from "./Tasks";
@@ -32,6 +33,8 @@ export function ViewHost({ path }: { path: string }) {
       return <CardsView key={arg} deck={arg} />;
     case "aufgaben":
       return <TasksView />;
+    case "kalender":
+      return <CalendarView />;
     case "graph":
       return <GraphView />;
     case "training":
@@ -67,6 +70,8 @@ export function viewMeta(path: string) {
       return { label: arg ? tx`Karten · ${arg.split("/").pop()!.replace(/\.md$/, "")}` : tx("Karteikarten"), Icon: ListTree };
     case "aufgaben":
       return { label: tx("Aufgaben"), Icon: CheckSquare };
+    case "kalender":
+      return { label: tx("Kalender"), Icon: CalendarRange };
     case "graph":
       return { label: "Graph", Icon: Network };
     case "training":

@@ -72,6 +72,7 @@ for (let d = 180; d >= 0; d--) {
 }
 
 const kv = new Map<string, string>([
+  ["favorites", JSON.stringify(de ? ["Uni/Analysis 2/Taylorreihen.md", "Training/Trainingsplan.md"] : ["University/Calculus 2/Taylor series.md", "Training/Training plan.md"])],
   ["exams", JSON.stringify([{ id: "e1", name: subject.split("/")[1], date: addDays(today, 24), deck: subject, time: "09:00" }])],
   ["training-goals", JSON.stringify([{ id: "g1", what: "all", unit: "count", target: 3 }, { id: "g2", what: "laufen", unit: "km", target: 10 }])],
 ]);
@@ -126,6 +127,20 @@ const commands: Record<string, (a: Args) => unknown> = {
       .then(() => send({ type: "done", ok: true, ms: 40, widgets: cell.widgets.map((w) => ({ ...w, value: n })) }));
   },
   sql_run: () => Promise.reject(de ? "SQL läuft nur in der App" : "SQL only runs in the app"),
+  export_text: ({ name, content }) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type: "text/plain" }));
+    a.download = name;
+    a.click();
+    return true;
+  },
+  import_text: () =>
+    new Promise((done) => {
+      const input = Object.assign(document.createElement("input"), { type: "file", accept: ".txt,.csv,.tsv" });
+      input.onchange = async () => done({ name: input.files![0].name, text: await input.files![0].text() });
+      input.oncancel = () => done(null);
+      input.click();
+    }),
   python_info: () => ({ path: null, chosen: false }),
   list_annotations: ({ pdf }) => [...annotations.values()].filter((a) => a.pdf === pdf),
   recent_annotations: ({ folder, limit }) => [...annotations.values()].filter((a) => a.pdf.startsWith(folder)).slice(0, limit),

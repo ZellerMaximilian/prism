@@ -5108,3 +5108,400 @@ textarea:focus-visible,
 .exam-left {
   white-space: nowrap;
 }
+
+/* ---------- find and replace in a note ---------- */
+.note-editor .cm-panels-top {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  border: none !important;
+  background: none !important;
+}
+.note-editor .cm-panel.cm-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 9px 36px 9px 10px;
+  font-size: 12.5px;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow);
+}
+.cm-search br {
+  display: block;
+  flex-basis: 100%;
+  width: 100%;
+  height: 0;
+  content: "";
+}
+.note-editor .cm-search .cm-textfield {
+  flex: 1 1 150px;
+  min-width: 0;
+  height: 27px;
+  margin: 0;
+  padding: 0 9px;
+  font-size: 13px;
+  border: none;
+  border-radius: 7px;
+  background: var(--bg-sunken);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.note-editor .cm-search .cm-textfield:focus {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.note-editor .cm-search .cm-button {
+  height: 27px;
+  margin: 0;
+  padding: 0 9px;
+  font-size: 12.5px;
+  color: var(--fg-soft);
+  background: none;
+  border: none;
+  border-radius: 7px;
+}
+.note-editor .cm-search .cm-button:hover {
+  background: var(--hover);
+}
+.note-editor .cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+.note-editor .cm-search label input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.note-editor .cm-search [name="close"] {
+  top: 11px;
+  right: 11px;
+  width: 22px;
+  height: 22px;
+  font-size: 17px;
+  color: var(--fg-muted);
+  border-radius: 6px;
+}
+.cm-searchMatch-selected {
+  background: color-mix(in srgb, #f59e0b 65%, transparent) !important;
+}
+
+/* ---------- callouts (editor, previews, print) ---------- */
+.co-note { --co: #2868c8; }
+.co-tip { --co: #24785a; }
+.co-warning { --co: #b0560f; }
+.co-danger { --co: #c23b40; }
+.co-question { --co: #94720b; }
+.co-example { --co: #55545f; }
+.co-definition { --co: #6d5bd0; }
+.co-theorem { --co: #bb3d70; }
+.co-proof { --co: #55545f; }
+.dark .co-note { --co: #7db0ff; }
+.dark .co-tip { --co: #66c9a0; }
+.dark .co-warning { --co: #f0a35e; }
+.dark .co-danger { --co: #f07a7e; }
+.dark .co-question { --co: #e3c15a; }
+.dark .co-example { --co: #b9b7c4; }
+.dark .co-definition { --co: #9d8cff; }
+.dark .co-theorem { --co: #f48fb5; }
+.dark .co-proof { --co: #b9b7c4; }
+.cm-callout,
+.md-callout {
+  background: color-mix(in srgb, var(--co) 9%, transparent);
+  border-left: 3px solid var(--co);
+}
+.cm-callout {
+  padding-left: 14px !important;
+  padding-right: 12px !important;
+}
+.cm-callout-first {
+  padding-top: 7px !important;
+  border-top-right-radius: 9px;
+  font-weight: 600;
+}
+.cm-callout-last {
+  padding-bottom: 7px !important;
+  border-bottom-right-radius: 9px;
+}
+.callout-label {
+  margin-right: 8px;
+  font-weight: 650;
+  color: var(--co);
+}
+.md-callout {
+  margin: 8px 0;
+  padding: 8px 12px 4px;
+  border-radius: 0 9px 9px 0;
+}
+.md-callout-head {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.md-code {
+  margin: 6px 0;
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  background: var(--code-bg);
+  border-radius: 8px;
+}
+
+/* ---------- calendar ---------- */
+.view.calendar {
+  padding-left: max(28px, calc((100% - 1040px) / 2));
+  padding-right: max(28px, calc((100% - 1040px) / 2));
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.cal-wd {
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+}
+.cal-day {
+  min-height: 92px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  background: var(--bg-elev);
+  border-radius: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.cal-day:hover {
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg-elev));
+}
+.cal-day.out {
+  background: none;
+}
+.cal-day.out .cal-num {
+  opacity: 0.6;
+}
+.cal-day.on,
+.cal-day.drop {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.cal-day.drop {
+  background: var(--accent-soft);
+}
+.cal-num {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--fg-muted);
+}
+.cal-num span {
+  min-width: 20px;
+  padding: 0 4px;
+  line-height: 20px;
+  text-align: center;
+}
+.cal-day.today .cal-num span {
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-radius: 10px;
+}
+.cal-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-size: 11.5px;
+  line-height: 19px;
+  white-space: nowrap;
+  border-radius: 5px;
+  background: var(--accent-soft);
+}
+.cal-item svg,
+.cal-item b {
+  flex-shrink: 0;
+}
+.cal-item.exam {
+  color: var(--accent-fg);
+  background: var(--accent);
+}
+.cal-item.plan {
+  color: var(--fg-muted);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.cal-item.late {
+  color: var(--pdf);
+  background: color-mix(in srgb, var(--pdf) 13%, transparent);
+}
+.cal-item.done {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+  background: var(--hover);
+}
+.cal-more {
+  padding-left: 6px;
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+.cal-panel {
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--bg-elev);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.cal-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.cal-panel-head h3 {
+  font-size: 15px;
+  font-weight: 650;
+}
+.cal-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  font-size: 13.5px;
+  text-align: left;
+  border-radius: 7px;
+}
+.cal-row:hover {
+  background: var(--hover);
+}
+.cal-row.done .md {
+  color: var(--fg-muted);
+  text-decoration: line-through;
+}
+.cal-row em {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--fg-muted);
+}
+.cal-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 3px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.cal-add {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 4px;
+  padding: 6px;
+  color: var(--fg-muted);
+}
+.cal-add input {
+  flex: 1;
+  font-size: 13.5px;
+  color: var(--fg);
+  background: none;
+  outline: none;
+}
+
+/* ---------- printing a note ---------- */
+#print {
+  display: none;
+}
+/* Outside of "@media print": inside it, WebKit adds its own space at the top of every page. */
+@page {
+  margin: 18mm 17mm;
+}
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body > *:not(#print) {
+    display: none !important;
+  }
+  #print {
+    display: block;
+    --fg: #1a1a1f;
+    --fg-soft: #3c3b44;
+    --fg-muted: #6f6e78;
+    --border: #d9d7d2;
+    --code-bg: #f5f4f1;
+    --quote: #cfcae8;
+    --link: #4a3bb0;
+    color: var(--fg);
+    color-scheme: light;
+    font: 11pt/1.55 var(--font-note);
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  #print > h1 {
+    margin: 0 0 14pt;
+    font-size: 21pt;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  #print .md-h {
+    margin: 15pt 0 5pt;
+    break-after: avoid;
+  }
+  #print .md-h1 {
+    font-size: 17pt;
+  }
+  #print .md-h2 {
+    font-size: 14.5pt;
+  }
+  #print .md-h3 {
+    font-size: 12pt;
+  }
+  #print p,
+  #print .md-li {
+    margin-bottom: 4pt;
+    orphans: 2;
+    widows: 2;
+  }
+  #print .katex-display,
+  #print img,
+  #print .md-callout,
+  #print tr {
+    break-inside: avoid;
+  }
+  #print img {
+    max-width: 100%;
+    height: auto;
+  }
+  #print .md-code,
+  #print pre {
+    font-size: 9pt;
+    white-space: pre-wrap;
+  }
+  #print .co-note { --co: #2868c8; }
+  #print .co-tip { --co: #24785a; }
+  #print .co-warning { --co: #b0560f; }
+  #print .co-danger { --co: #c23b40; }
+  #print .co-question { --co: #94720b; }
+  #print .co-example, #print .co-proof { --co: #55545f; }
+  #print .co-definition { --co: #6d5bd0; }
+  #print .co-theorem { --co: #bb3d70; }
+}
+/* One row for finding, one for replacing. */
+.cm-search [name="select"],
+.cm-search label:has([name="re"]) {
+  display: none;
+}

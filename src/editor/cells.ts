@@ -20,7 +20,7 @@ export const notePath = Facet.define<string, string>({ combine: (v) => v[0] ?? "
 
 // ---------------------------------------------------------------- model
 
-type Out =
+export type Out =
   | { kind: "stream"; name: string; text: string }
   | { kind: "text" | "latex" | "html" | "markdown"; data: string; text?: string }
   | { kind: "image"; png: string }
@@ -656,7 +656,7 @@ function swapImage(img: HTMLImageElement, png: string) {
   pre.decode().then(apply, apply);
 }
 
-function outputEl(o: Out): HTMLElement {
+export function outputEl(o: Out): HTMLElement {
   switch (o.kind) {
     case "stream": {
       const pre = h("pre", `py-stream ${o.name === "stderr" ? "err" : ""}`, o.text.replace(/\n$/, ""));

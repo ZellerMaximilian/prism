@@ -7,7 +7,8 @@ Alles, was Prism kann, zum Nachschlagen. In der App: `⌘.` öffnet Hilfe und Ti
 | Kürzel | Aktion |
 |---|---|
 | `⌘K` | Schnellsuche (Dateien, Notiz-Volltext, PDF-Text mit Seite) |
-| `⌘F` | Suche im geöffneten PDF (↵ / ⇧↵ nächster / vorheriger Treffer) |
+| `⌘F` | Suchen und Ersetzen in der Notiz, Suche im geöffneten PDF (↵ / ⇧↵ nächster / vorheriger Treffer) |
+| `⌘P` | Notiz drucken oder als PDF sichern |
 | `⌘N` | Neue Notiz |
 | `⌘D` | Tagesnotiz |
 | `⌘⇧D` | Geteilte Ansicht |
@@ -26,6 +27,17 @@ Alles, was Prism kann, zum Nachschlagen. In der App: `⌘.` öffnet Hilfe und Ti
 - `⌥↑` / `⌥↓` verschiebt einen Block mit allen Unterpunkten (Überschriften mit ihrem Abschnitt).
 - Beim Überfahren erscheinen links `⋮⋮` (ziehen = verschieben, nach rechts ziehen = als Unterpunkt einhängen, Klick = Block markieren) und ein Dreieck zum Einklappen (`⌘↵`). Eingeklappte Blöcke bleiben eingeklappt.
 - In der Datei bleibt es normales Markdown mit 4 Leerzeichen pro Ebene. Eingerückter Text wird nie zu Code; Code gehört in ``` … ```.
+
+## Merkkästen
+
+Ein Zitat, das mit `[!art]` beginnt, wird ein farbiger Kasten, genau wie in Obsidian. Am schnellsten über `/` → „Definition“, „Satz“, „Tipp“ …
+
+```
+> [!satz] Restglied nach Lagrange
+> Ist $f$ $(n+1)$-mal differenzierbar, …
+```
+
+Arten: `hinweis`, `tipp`, `warnung`, `gefahr`, `frage`, `beispiel`, `definition`, `satz`, `beweis` (auch auf Englisch: `note`, `tip`, `theorem` …). Der Titel dahinter ist freiwillig.
 
 ## Python in Notizen
 
@@ -57,6 +69,7 @@ Alle anderen Sprachen werden farbig angezeigt: ```` ```ocl ````, ```` ```html ``
 - Im PDF: Markierung anklicken → „Karte“ → Frage eintippen. Landet in „<PDF> – Karteikarten.md“, die Rückseite zeigt die PDF-Stelle.
 - Abfrage: Leertaste zeigt die Antwort, 1–4 bewertet (Nochmal/Schwer/Gut/Einfach).
 - **Karten-Browser** („Karten“ in Lernen oder ⌘K → „Karteikarten durchsuchen“): alle Karten nach Fach/Ordner, Filter nach Status, Suche. Klick auf eine Karte zeigt ihren Verlauf (jede Bewertung mit Intervall) und erlaubt Aussetzen, Zurücksetzen oder „Jetzt fällig“.
+- **Anki** („⋯“ im Karten-Browser): sichert die angezeigten Karten als Textdatei, in Anki über *Datei → Importieren*. Andersherum in Anki *Exportieren → Notizen als Text* (mit Stapelnamen), dann in Prism „Aus Anki importieren“. Jeder Stapel wird eine Notiz im Ordner `Anki/`, schon vorhandene Karten werden übersprungen. Karten mit Bild und der Lernstand werden nicht übertragen.
 - **Algorithmus einstellen** (Zahnrad in Lernen): Behaltensquote, neue Karten pro Tag, Lern- und Wiederlern-Schritte, maximales Intervall, Tageswechsel-Uhrzeit, eigene FSRS-Gewichte.
 - **Klausuren** („+ Klausur“ in Lernen): Fach/Ordner + Datum. Bis zum Vortag der Klausur werden alle Karten des Ordners eingeplant: neue Karten werden gleichmäßig auf die restlichen Tage verteilt, keine Wiederholung wird hinter die Klausur geschoben. Anzeige: Countdown und wie viel Prozent sicher sitzen.
 
@@ -106,6 +119,10 @@ Intervalle kommen in eine Spalte „Intervalle“: `8 × 100 m: 1:45, 1:43, 1:44
 - **Erinnerungen** (Glocke): als macOS-Mitteilung und in Prism, standardmäßig am Vorabend 18 Uhr und am Tag selbst 8 Uhr bzw. 1 Std vor Terminen mit Uhrzeit. Eigene: `⏰ 1d`, `⏰ 2h`, `⏰ 30m` oder `⏰ 2026-12-14 18:00`. Erinnerungen kommen, solange Prism läuft.
 - Die Seitenleiste zeigt, wie viele Aufgaben heute fällig oder überfällig sind.
 
+**Kalender** (Seitenleiste): ein Monat mit Aufgaben, Klausuren, Trainingsplan und Tagesnotizen. Aufgabe auf einen anderen Tag ziehen ändert ihr Datum in der Notiz. Klick auf einen Tag zeigt alles darin und legt dort neue Aufgaben an, Doppelklick öffnet die Tagesnotiz.
+
+**Favoriten**: „⋯“ in der Notiz oder neben einer Datei → „Zu Favoriten“. Sie stehen dann oben in der Seitenleiste.
+
 **Links**: Beim Tippen von `[[` erscheinen passende Notizen (offene zuerst), `[[Notiz#` zeigt deren Überschriften, ein noch nicht existierender Name kann direkt als neue Notiz angelegt werden.
 
 **Einstellungen** (`⌘,`, ⌘K oder unten in der Seitenleiste), alles gilt sofort:
@@ -118,6 +135,8 @@ Intervalle kommen in eine Spalte „Intervalle“: `8 × 100 m: 1:45, 1:43, 1:44
 **Umbenennen und Verschieben**: Links auf die Datei oder den Ordner werden in allen Notizen angepasst; Lernstand, Klausuren und frühere Versionen ziehen mit. Nur Namen mit `[`, `]`, `|` oder `#` kann ein Link nicht enthalten, dann meldet Prism das.
 
 **Frühere Versionen** („⋯“ in der Notiz oder ⌘K): Prism merkt sich beim Bearbeiten etwa alle 10 Minuten den alten Stand und zeigt den Unterschied zu heute. Aufgehoben wird alles vom letzten Tag, dann ein Stand pro Tag, nach einem Monat einer pro Monat.
+
+**Drucken und PDF** (`⌘P` oder „⋯“ in der Notiz): weiße Seite mit Formeln, Merkkästen, Bildern und den gespeicherten Ausgaben von Python und SQL. Im Druckfenster unten „PDF“ wählen, um eine Datei zu sichern.
 
 **Backup** (⌘K → „Backup“): einmal am Tag automatisch, solange Prism läuft, nach `Prism-Backups` neben dem Vault oder in einen Ordner deiner Wahl (am besten OneDrive oder eine externe Platte).
 - Jedes Backup ist ein normaler Ordner mit `Notizen/` und `prism.db`. PDFs und Bilder liegen einmal in `Dateien/`; gelöschte oder umbenannte bleiben dort liegen. PDFs auf dem iPad sind nicht dabei, die liegen schon in OneDrive.

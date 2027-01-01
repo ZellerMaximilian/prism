@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { forgetEditorState, moveEditorState } from "../editor/NoteEditor";
 import { flushEditors, fromFile, openEditors } from "../editor/registry";
 import { useLearnSettings } from "../learn/settings";
+import { useFavorites } from "./favorites";
 import { parseNote } from "./vaultData";
 import { count, tx, txErr } from "./i18n";
 
@@ -42,6 +43,9 @@ export async function moveFile(from: string, to: string) {
 
   const learn = useLearnSettings.getState();
   if (learn.exams.some((e) => moved(e.deck) !== e.deck)) await learn.saveExams(learn.exams.map((e) => ({ ...e, deck: moved(e.deck) })));
+
+  const fav = useFavorites.getState();
+  if (fav.paths.some((p) => moved(p) !== p)) await fav.save(fav.paths.map(moved));
 
   const s = useStore.getState();
   s.pathMoved(from, to);

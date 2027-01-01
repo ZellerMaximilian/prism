@@ -13,6 +13,7 @@ export function Hint() {
   const on = usePrefs((p) => p.tips);
   const tab = useStore((s) => activeTab(s));
   const place = tab?.kind === "view" ? tab.path.split("/")[0] : tab?.kind;
+  const busy = useStore((s) => !!s.toast);
   const [hint, setHint] = useState<Guide | null>(null);
 
   useEffect(() => {
@@ -24,7 +25,8 @@ export function Hint() {
     return () => clearTimeout(t);
   }, [place, on]);
 
-  if (!hint) return null;
+  // One thing at a time: wait until a reminder or message is gone.
+  if (!hint || busy) return null;
   const close = () => {
     markTip(hint.id);
     setHint(null);

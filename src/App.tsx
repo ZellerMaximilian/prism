@@ -19,6 +19,8 @@ import { useDrag } from "./lib/pointerDrag";
 import { watchIpad } from "./lib/ipad";
 import { startAutoBackup } from "./lib/backup";
 import { prefs } from "./lib/prefs";
+import { findInNote } from "./editor/NoteEditor";
+import { printNote } from "./lib/print";
 import { startReminders } from "./lib/reminderService";
 import { tx, txErr } from "./lib/i18n";
 
@@ -143,7 +145,10 @@ function Workspace() {
         e.preventDefault();
         fn();
       };
-      if (k === "k" || (k === "p" && !e.shiftKey) || (k === "f" && e.shiftKey)) hit(() => s.set({ paletteOpen: !s.paletteOpen }));
+      if (!e.shiftKey && (k === "f" || k === "p") && activeTab(s)?.kind === "note") {
+        const path = activeTab(s)!.path;
+        hit(() => (k === "f" ? findInNote(path) : printNote(path)));
+      } else if (k === "k" || (k === "p" && !e.shiftKey) || (k === "f" && e.shiftKey)) hit(() => s.set({ paletteOpen: !s.paletteOpen }));
       else if (k === "n" && !e.shiftKey) hit(() => newNote());
       else if (k === "d" && !e.shiftKey) hit(() => openDaily());
       else if (k === ",") hit(() => s.openFile("prism:einstellungen"));

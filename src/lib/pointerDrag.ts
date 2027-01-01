@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
+import type { Task } from "./vaultData";
 
 /**
  * Drag & drop inside the app, built on pointer events.
@@ -12,7 +13,8 @@ import { create } from "zustand";
  */
 export type DragItem =
   | { kind: "tab"; pane: number; id: string; path: string; label: string }
-  | { kind: "path"; path: string; isDir: boolean; label: string };
+  | { kind: "path"; path: string; isDir: boolean; label: string }
+  | { kind: "task"; task: Task; label: string };
 
 interface DragState {
   item: DragItem | null;

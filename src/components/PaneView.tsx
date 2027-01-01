@@ -89,9 +89,9 @@ export function PaneView({ index }: { index: number }) {
   /** A tab or a sidebar file dropped onto this pane (optionally before a tab, or as a new split). */
   const drop = (item: DragItem, target: number, beforeId?: string | null) => {
     if (item.kind === "tab") st.moveTab(item.pane, item.id, target, beforeId);
-    else if (!item.isDir && OPENABLE.test(item.path)) st.openFile(item.path, { pane: target });
+    else if (item.kind === "path" && !item.isDir && OPENABLE.test(item.path)) st.openFile(item.path, { pane: target });
   };
-  const accept = (item: DragItem) => item.kind === "tab" || (!item.isDir && OPENABLE.test(item.path));
+  const accept = (item: DragItem) => item.kind === "tab" || (item.kind === "path" && !item.isDir && OPENABLE.test(item.path));
   useDropTarget(`tabs:${index}`, { accept, drop: (item) => drop(item, index, null) });
   useDropTarget(`pane:${index}`, {
     accept,

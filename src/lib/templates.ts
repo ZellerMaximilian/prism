@@ -53,10 +53,9 @@ const isoWeek = (d: Date) => {
   return Math.ceil(((t.getTime() - y0.getTime()) / 86_400_000 + 1) / 7);
 };
 
-export function fillTemplate(text: string, title = "") {
-  const now = new Date();
+export function fillTemplate(text: string, title = "", now = new Date()) {
   const date = iso(now);
-  const time = now.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
+  const time = new Date().toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" });
   const weekday = now.toLocaleDateString(LOCALE, { weekday: "long" });
   const week = String(isoWeek(now));
   const tomorrow = iso(new Date(now.getTime() + 86_400_000));
@@ -120,10 +119,10 @@ export async function newFromTemplate(name: string, dir = "") {
 }
 
 /** Text for a new daily note: the user's template for it if there is one. */
-export async function dailyTemplate(title: string) {
+export async function dailyTemplate(title: string, day = new Date()) {
   const path = dailyTemplatePath();
   const body = useStore.getState().files.some((f) => f.path === path) ? await api.readNote(path) : DEFAULTS[tx("Tagesnotiz")];
-  const text = fillTemplate(body, title);
+  const text = fillTemplate(body, title, day);
   const fm = parseFrontmatter(text);
   return `${fm ? text.slice(0, fm.end) + "\n" : ""}# ${title}\n\n${stripFrontmatter(text)}`;
 }

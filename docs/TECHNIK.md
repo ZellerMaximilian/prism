@@ -53,7 +53,7 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 | `srs(id, data)` | Lernstand je Karte (JSON, Typ `SrsState`) |
 | `srs_log(ts, id, grade)` | jede einzelne Bewertung |
 | `cells(path, data)` | gespeicherte Ausgaben der Python-Zellen |
-| `kv(key, value)` | `srs-params`, `exams`, `reminder-prefs`, `reminders-sent`, `ipad-folder`, `backup-folder`, `training-goals` |
+| `kv(key, value)` | `srs-params`, `exams`, `reminder-prefs`, `reminders-sent`, `ipad-folder`, `backup-folder`, `training-goals`, `favorites` |
 | `hist.versions(id, path, ts, saved, body)` | frühere Notiztexte, in der angehängten Datei `history.db`; `ts` = Stand des Textes, `saved` = wann aufgehoben |
 
 **Schlüssel:** Notizen und PDFs werden über ihren **Pfad** erkannt, Karten über einen **Hash der Frage** (`hashId`, bei Lückentext ganze Zeile plus Lückennummer). Wer die Frage ändert, setzt den Lernstand dieser Karte zurück.
@@ -87,6 +87,10 @@ Schema: `SCHEMA` in `lib.rs`. Läuft im WAL-Modus, darum liegen `prism.db-wal` u
 | `src-tauri/src/backup.rs`, `src/lib/backup.ts` | frühere Versionen, tägliches Backup |
 | `src/lib/ipad.ts`, `src-tauri/src/ipad.rs` | iPad-Anbindung |
 | `src/learn/` | `fsrs.ts` (FSRS-5), `srsStore.ts` (Warteschlange), `settings.ts` (Klausuren) |
+| `src/lib/callouts.ts` | Merkkästen `> [!art]`: Arten und Namen in beiden Sprachen; gezeichnet in `livePreview` und `miniMarkdown` |
+| `src/lib/print.ts` | Notiz als weiße Seite (`#print`) fürs Druckfenster. `@page` steht in `styles.css` außerhalb von `@media print`, sonst setzt WebKit oben auf jeder Seite zusätzlichen Platz |
+| `src/lib/anki.ts`, `ankiFiles.ts` | Karten als Anki-Text schreiben und lesen; die Dateidialoge öffnet Rust (`export_text`, `import_text`) |
+| `src/lib/favorites.ts`, `src/views/Calendar.tsx` | Favoriten; Monatsansicht ohne eigene Daten |
 | `src/lib/occlusion.ts`, `components/OcclusionDialog.tsx` | Abdeck-Karten: Format im Link, Zeichnen |
 | `src/lib/lecture.ts` | Vorlesungsmodus: welches PDF, welche Notiz, welche Seite |
 | `src/lib/subjects.ts`, `views/Subject.tsx` | Fächer = Ordner; Fach-Seite ohne eigene Daten |

@@ -4,6 +4,7 @@ import { masksHtml, parsePictureFrag } from "./occlusion";
 import { wireDiagrams } from "./drawio";
 import { fileUrl, isDiagram, isImage } from "./api";
 import { resolveTarget, useStore } from "../store";
+import { parseCallout } from "./callouts";
 
 /** Cloze gaps `{{…}}`, allowing braces inside (e.g. {{$\frac{1}{x}$}}). */
 export function findClozes(text: string): { start: number; end: number; inner: string }[] {
@@ -99,6 +100,19 @@ export function blockMd(md: string, opts: { cloze?: "hide" | "show" | "plain"; m
   const html: string[] = [];
   let mathBuf: string[] | null = null;
   let table: string[][] = [];
+  let quote: string[] = [];
+  let code: { mark: string; info: string; text: string[] } | null = null;
+  const flushQuote = () => {
+    if (!quote.length) return;
+    const box = parseCallout(quote[0]);
+    const inner = blockMd((box ? quote.slice(1) : quote).join("\n"), { ...opts, maxLines: undefined });
+    html.push(box ? `<div class="md-callout co-${box.kind}"><div class="md-callout-head"><span class="callout-label">${box.label}</span>${inlineMd(box.title, opts)}</div>${inner}</div>` : `<div class="md-quote">${inner}</div>`);
+    quote = [];
+  };
+  const flushCode = () => {
+    if (code) html.push(`<pre class="md-code" data-info="${esc(code.info)}">${esc(code.text.join("\n"))}</pre>`);
+    code = null;
+  };
   const flushTable = () => {
     if (!table.length) return;
     const [head, ...rows] = table;
@@ -110,6 +124,24 @@ export function blockMd(md: string, opts: { cloze?: "hide" | "show" | "plain"; m
     table = [];
   };
   for (const l of lines) {
+    if (code) {
+      if (l.trim().startsWith(code.mark)) flushCode();
+      else code.text.push(l);
+      continue;
+    }
+    const quoted = !mathBuf && l.match(/^>\s?(.*)$/);
+    if (quoted) {
+      flushTable();
+      quote.push(quoted[1]);
+      continue;
+    }
+    flushQuote();
+    const fence = !mathBuf && l.match(/^\s*(```|~~~)(.*)$/);
+    if (fence) {
+      flushTable();
+      code = { mark: fence[1], info: fence[2].trim(), text: [] };
+      continue;
+    }
     if (mathBuf) {
       if (/\$\$\s*$/.test(l)) {
         mathBuf.push(l.replace(/\$\$\s*$/, ""));
@@ -135,12 +167,13 @@ export function blockMd(md: string, opts: { cloze?: "hide" | "show" | "plain"; m
     else if (/^\s*[-*+]\s+\[[ xX]\]/.test(l))
       html.push(`<div class="md-li" style="padding-left:${indent}px">${/\[[xX]\]/.test(l) ? "☑" : "☐"} ${inlineMd(l.replace(/^\s*[-*+]\s+\[[ xX]\]\s*/, ""), opts)}</div>`);
     else if (/^\s*([-*+]|\d+\.)\s+/.test(l))
-      html.push(`<div class="md-li" style="padding-left:${indent}px">• ${inlineMd(l.replace(/^\s*([-*+]|\d+\.)\s+/, ""), opts)}</div>`);
-    else if (/^>\s?/.test(l)) html.push(`<div class="md-quote">${inlineMd(l.replace(/^>\s?/, ""), opts)}</div>`);
+      html.push(`<div class="md-li" style="padding-left:${indent}px">${l.match(/^\s*(\d+\.)/)?.[1] ?? "•"} ${inlineMd(l.replace(/^\s*([-*+]|\d+\.)\s+/, ""), opts)}</div>`);
     else if (/^\s*\$\$.*\$\$\s*$/.test(l)) html.push(math(l.trim().slice(2, -2), true));
     else if (l.trim()) html.push(`<p>${inlineMd(l, opts)}</p>`);
   }
   flushTable();
+  flushQuote();
+  flushCode();
   return html.join("");
 }
 

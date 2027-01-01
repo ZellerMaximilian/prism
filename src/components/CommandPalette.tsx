@@ -4,6 +4,8 @@ import { insertTemplate, listTemplates, newFromTemplate } from "../lib/templates
 import { api, baseName, dirName, Hit, stem } from "../lib/api";
 import { subjectOf } from "../lib/subjects";
 import { deletePath } from "../lib/fileActions";
+import { importFromAnki } from "../lib/ankiFiles";
+import { printNote } from "../lib/print";
 import { useVaultData } from "../lib/vaultData";
 import { useStore } from "../store";
 import { tx } from "../lib/i18n";
@@ -31,9 +33,11 @@ function commands(): { title: string; sub: string; keys: string; run: () => void
     { title: tx("Lernen"), sub: tx("Karteikarten-Übersicht"), keys: tx("lernen karteikarten flashcards anki"), run: view("prism:lernen") },
     { title: tx("Alle fälligen Karten lernen"), sub: tx("Abfrage starten"), keys: tx("lernen abfrage review"), run: view("prism:abfrage/") },
     { title: tx("Aufgaben"), sub: tx("Alle Aufgaben aus allen Notizen"), keys: tx("aufgaben todo tasks"), run: view("prism:aufgaben") },
+    { title: tx("Kalender"), sub: tx("Fristen, Klausuren und Training im Monat"), keys: tx("kalender monat termine calendar"), run: view("prism:kalender") },
     { title: "Training", sub: tx("Workout-Verlauf"), keys: "training workout gym fitness", run: view("prism:training") },
     { title: "Graph", sub: tx("Verlinkungen als Netz"), keys: tx("graph netz karte"), run: view("prism:graph") },
     { title: tx("Karteikarten durchsuchen"), sub: tx("Alle Karten nach Fach, mit Verlauf"), keys: tx("karten browser fach verlauf karteikarten"), run: view("prism:karten") },
+    { title: tx("Karten aus Anki importieren"), sub: tx("Textdatei aus Anki"), keys: tx("anki import karten"), run: () => void importFromAnki() },
     { title: tx("Klausuren"), sub: tx("Prüfungstermine und Lernplan"), keys: tx("klausur prüfung exam termin"), run: view("prism:lernen") },
     { title: tx("Startseite"), sub: tx("Heute Fälliges und zuletzt Geöffnetes"), keys: tx("start home startseite übersicht"), run: view("prism:start") },
     { title: tx("Hilfe & Tipps"), sub: tx("Funktionen und Tastenkürzel"), keys: tx("hilfe tipps help tastenkürzel shortcuts anleitung"), run: view("prism:hilfe") },
@@ -45,7 +49,7 @@ function commands(): { title: string; sub: string; keys: string; run: () => void
       if (!t || t.kind === "view") return [];
       return [
         ...(t.kind === "note"
-          ? [{ title: tx("Frühere Versionen"), sub: t.path, keys: tx("versionen verlauf history wiederherstellen"), run: view(`prism:versionen/${t.path}`) }]
+          ? [{ title: tx("Drucken oder als PDF sichern"), sub: t.path, keys: tx("drucken print pdf export exportieren"), run: () => void printNote(t.path) }, { title: tx("Frühere Versionen"), sub: t.path, keys: tx("versionen verlauf history wiederherstellen"), run: view(`prism:versionen/${t.path}`) }]
           : []),
         { title: tx("Aktuelle Datei löschen"), sub: t.path, keys: tx("löschen delete papierkorb entfernen notiz"), run: () => void deletePath(t.path) },
       ];

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, CirclePause, CirclePlay, FilePen, Folder, FileText, Layers, RotateCcw, Search, Zap } from "lucide-react";
+import { ChevronRight, CirclePause, CirclePlay, MoreHorizontal, FilePen, Folder, FileText, Layers, RotateCcw, Search, Zap } from "lucide-react";
 import { api, baseName, stem } from "../lib/api";
 import { Card } from "../lib/vaultData";
 import { useStore } from "../store";
 import { CardStatus, inDeck, STATUS_LABEL, statusOf, useSrs } from "../learn/srsStore";
 import { formatIvl, Grade, retrievability, schedule, SrsState } from "../learn/fsrs";
 import { capFor, useLearnSettings } from "../learn/settings";
+import { importFromAnki, saveForAnki } from "../lib/ankiFiles";
+import { ContextMenu } from "../components/ContextMenu";
 import { OCCLUSION_RE } from "../lib/occlusion";
 import { Md, openAt, useVault, ViewHeader } from "./common";
 import { comma, LOCALE, tx } from "../lib/i18n";
@@ -66,6 +68,7 @@ export function CardsView({ deck: initial }: { deck: string }) {
   const [filter, setFilter] = useState<CardStatus | "all">("all");
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [open, setOpen] = useState<Set<string>>(() => new Set(initial.split("/").map((_, i, a) => a.slice(0, i + 1).join("/"))));
   const tree = useMemo(() => buildTree(cards), [cards]);
   const now = Date.now();
@@ -140,6 +143,27 @@ export function CardsView({ deck: initial }: { deck: string }) {
         <button className="btn" onClick={() => useStore.getState().openFile(`prism:abfrage/${deck}`)}>
           {tx("Lernen")}
         </button>
+        <button
+          className="icon-btn"
+          title={tx("Anki: Karten importieren oder exportieren")}
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            setMenu({ x: r.right - 230, y: r.bottom + 4 });
+          }}
+        >
+          <MoreHorizontal size={16} />
+        </button>
+        {menu && (
+          <ContextMenu
+            x={menu.x}
+            y={menu.y}
+            onClose={() => setMenu(null)}
+            items={[
+              { label: tx("Aus Anki importieren …"), action: () => void importFromAnki() },
+              { label: tx`${list.length} Karten für Anki sichern …`, action: () => void saveForAnki(list, deck ? stem(deck) : "Prism") },
+            ]}
+          />
+        )}
       </ViewHeader>
       <div className="cards-layout">
         <div className="deck-tree">{renderNode(tree, 0)}</div>

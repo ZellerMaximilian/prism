@@ -13,6 +13,7 @@ import { TableWidget } from "./tableWidget";
 import { iconOf } from "../lib/icons";
 import { editMasks, masksHtml, parsePictureFrag, pictureFrag } from "../lib/occlusion";
 import { findClozes } from "../lib/miniMarkdown";
+import { parseCallout } from "../lib/callouts";
 import { tx } from "../lib/i18n";
 
 /** Dispatch to re-render decorations (e.g. after the file list changed). */
@@ -262,6 +263,22 @@ class HrWidget extends WidgetType {
   }
 }
 
+/** "Tip" in place of `[!tip]` */
+class CalloutWidget extends WidgetType {
+  constructor(readonly label: string) {
+    super();
+  }
+  eq(o: CalloutWidget) {
+    return o.label === this.label;
+  }
+  toDOM() {
+    const el = document.createElement("span");
+    el.className = "callout-label";
+    el.textContent = this.label;
+    return el;
+  }
+}
+
 // ---------- decoration building ----------
 
 const hide = Decoration.replace({});
@@ -345,6 +362,7 @@ function build(state: EditorState): DecorationSet {
           }
           return;
         case "Link": {
+          if (/^\[![\p{L}-]+\]$/u.test(doc.sliceString(n.from, n.to)) && /^\s*>\s*$/.test(doc.sliceString(doc.lineAt(n.from).from, n.from))) return false; // callout, see Blockquote
           const url = n.node.getChild("URL");
           const href = url ? doc.sliceString(url.from, url.to) : "";
           out.push(mark("cm-link", { "data-href": href }).range(n.from, n.to));
@@ -457,8 +475,18 @@ function build(state: EditorState): DecorationSet {
           return;
         }
         case "Blockquote":
-          lineClass(n.from, n.to, "cm-quote");
+        {
+          const first = doc.lineAt(n.from);
+          const lead = doc.sliceString(n.from, first.to).match(/^>\s?/)?.[0].length ?? 0;
+          const box = parseCallout(doc.sliceString(n.from + lead, first.to));
+          if (!box) return lineClass(n.from, n.to, "cm-quote");
+          lineClass(n.from, n.to, `cm-callout co-${box.kind}`);
+          out.push(line("cm-callout-first").range(first.from), line("cm-callout-last").range(doc.lineAt(n.to).from));
+          const from = n.from + lead;
+          if (!activeLines.has(first.number)) out.push(Decoration.replace({ widget: new CalloutWidget(box.label) }).range(from, from + box.length));
+          else out.push(mark("cm-markup").range(from, from + box.length));
           return;
+        }
         case "QuoteMark":
           if (!active) hideMark(n);
           else out.push(mark("cm-markup").range(n.from, n.to));

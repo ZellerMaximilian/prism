@@ -28,7 +28,7 @@ SF Pro für Text, SF Mono für alles, was in einer Datei steht.
 
 ## Bilder
 
-- Immer dasselbe Muster: links die Markdown-Datei, in der Mitte das kleine Prisma, rechts der echte Ausschnitt aus der App.
+- Muster für einzelne Funktionen: links die Markdown-Datei, in der Mitte das kleine Prisma, rechts der echte Ausschnitt aus der App.
 - Nur Aufnahmen aus der Demo (`npm run demo`), nie aus dem eigenen Vault.
 - Jedes Bild gibt es auf Deutsch (`docs/bilder/de`) und Englisch (`docs/bilder/en`).
 - `docs/bilder/social-preview.png` (1280 × 640) ist die Vorschau beim Teilen des Links. Sie wird auf GitHub unter *Settings → General → Social preview* hochgeladen.

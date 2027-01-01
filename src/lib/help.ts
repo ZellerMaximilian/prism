@@ -19,6 +19,8 @@ export const GUIDES: Guide[] = [
   { id: "link", group: tx("Schreiben"), title: tx("Verlinken mit [["), text: tx("`[[` schlägt Notizen, PDFs und Bilder vor. `[[Notiz#` springt zu einer Überschrift, ein neuer Name legt die Notiz gleich an.") },
   { id: "indent", group: tx("Schreiben"), title: tx("Einrücken und einklappen"), text: tx("`Tab` rückt einen Block samt Unterpunkten ein. Am linken Rand ziehst du Blöcke an `⋮⋮`, `⌘↵` klappt sie ein.") },
   { id: "math", group: tx("Schreiben"), title: tx("Formeln schnell tippen"), text: tx("`mk` wird zur Formel im Text, `dm` zum Formelblock, in Formeln wird `@a` zu α und `RR` zu ℝ. Eigene Befehle legst du in den Einstellungen an.") },
+  { id: "callout", group: tx("Schreiben"), title: tx("Merkkästen"), text: tx("`/Definition`, `/Satz`, `/Tipp` oder `/Achtung` legen einen farbigen Kasten an. In der Datei ist es ein Zitat mit `[!tip]`, wie in Obsidian.") },
+  { id: "print", group: tx("Schreiben"), title: tx("Notiz als PDF"), text: tx("`⌘P` druckt die Notiz mit Formeln, Bildern und Python-Ergebnissen. Unten im Druckfenster sicherst du sie als PDF.") },
   { id: "icon", group: tx("Schreiben"), title: tx("Notizen mit Icon"), text: tx("Fahr über den Titel und klick „Icon hinzufügen“. Das Emoji erscheint auch in Tabs, Links, Suche und Graph.") },
   { id: "versions", group: tx("Schreiben"), title: tx("Alte Stände zurückholen"), text: tx("Prism merkt sich frühere Versionen jeder Notiz: „⋯“ oben rechts in der Notiz → „Frühere Versionen“.") },
   { id: "quote", group: "PDF & iPad", when: "pdf", title: tx("Aus dem PDF zitieren"), text: tx("Markier Text und klick „Zitieren“: Er landet mit Rücksprung-Link in der Notiz daneben. `⌘C` und `⌘V` geht auch.") },
@@ -29,6 +31,8 @@ export const GUIDES: Guide[] = [
   { id: "exam", group: tx("Lernen"), open: "prism:lernen", title: tx("Auf Klausuren planen"), text: tx("Trag unter „Lernen“ einen Termin ein. Prism verteilt die neuen Karten so, dass bis dahin alles einmal sitzt.") },
   { id: "subject", group: tx("Organisieren"), open: "prism:fach", when: "prism:fach", title: tx("Alles zu einem Fach"), text: tx("Jeder Ordner ist ein Fach. Seine Seite zeigt Klausur, Karten, Aufgaben, gelesene PDFs und neue Markierungen.") },
   { id: "tasks", group: tx("Organisieren"), open: "prism:aufgaben", when: "prism:aufgaben", title: tx("Aufgaben in normalem Deutsch"), text: tx("„Blatt 5 abgeben bis Freitag 14 Uhr“ reicht, Prism erkennt den Termin und erinnert dich. `- [ ]` in jeder Notiz zählt auch.") },
+  { id: "calendar", group: tx("Organisieren"), open: "prism:kalender", when: "prism:kalender", title: tx("Der Monat auf einen Blick"), text: tx("Fristen, Klausuren und Trainingsplan stehen im selben Kalender. Zieh eine Aufgabe auf einen anderen Tag, um sie zu verschieben. Doppelklick öffnet die Tagesnotiz.") },
+  { id: "favorites", group: tx("Organisieren"), title: tx("Favoriten"), text: tx("Rechtsklick auf eine Datei → „Zu Favoriten“ hält sie oben in der Seitenleiste.") },
   { id: "search", group: tx("Organisieren"), title: tx("Alles finden"), text: tx("`⌘K` durchsucht Notizen, PDFs und deine Handschrift und führt Befehle aus, zum Beispiel „Backup“ oder „Fach: …“.") },
   { id: "training", group: tx("Organisieren"), open: "prism:training", when: "prism:training", title: tx("Kraft und Ausdauer"), text: tx("Trag Sätze und Gewichte ein, Schwimmen in Bahnen, Laufen und Radfahren mit Strecke und Zeit. Prism rechnet Tempo, Bestleistungen und deine Woche aus.") },
   { id: "plan", group: tx("Organisieren"), open: "prism:training", title: tx("Trainingsplan und Wochenziele"), text: tx("Leg unter „Training“ feste Tage und Ziele fest. Was heute ansteht, siehst du auf der Startseite und bei den Aufgaben. Erledigt ist es, sobald du es einträgst.") },
@@ -46,7 +50,7 @@ export const SHORTCUTS: { group: string; keys: [string, string][] }[] = [
   },
   {
     group: tx("Schreiben"),
-    keys: [["⌘B", tx("Fett")], ["⌘I", tx("Kursiv")], ["⌘E", "Code"], ["⌘M", tx("Formel")], ["⇥ ⇧⇥", tx("Ein- und ausrücken")], ["⌥↑ ⌥↓", tx("Block verschieben")], ["⌘↵", tx("Block einklappen")], ["⇧↵", tx("Zelle ausführen")], ["⌘⇧↵", tx("Alle Zellen ausführen")], ["⌘⇧V", tx("Ohne Link einfügen")]],
+    keys: [["⌘B", tx("Fett")], ["⌘I", tx("Kursiv")], ["⌘E", "Code"], ["⌘M", tx("Formel")], ["⌘F", tx("Suchen und ersetzen")], ["⌘P", tx("Drucken oder als PDF sichern")], ["⇥ ⇧⇥", tx("Ein- und ausrücken")], ["⌥↑ ⌥↓", tx("Block verschieben")], ["⌘↵", tx("Block einklappen")], ["⇧↵", tx("Zelle ausführen")], ["⌘⇧↵", tx("Alle Zellen ausführen")], ["⌘⇧V", tx("Ohne Link einfügen")]],
   },
   {
     group: "PDF",

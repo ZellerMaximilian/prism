@@ -68,6 +68,9 @@ export const api = {
   readBinary: async (path: string) => new Uint8Array(await invoke<ArrayBuffer>("read_binary", { path })),
   saveAttachment: (data: Uint8Array, ext: string, stem?: string) =>
     invoke<string>("save_attachment", { data: Array.from(data), ext, stem: stem ?? null }),
+  /** Save dialog; false if it was cancelled. */
+  exportText: (name: string, content: string) => invoke<boolean>("export_text", { name, content }),
+  importText: () => invoke<{ name: string; text: string } | null>("import_text"),
   search: (query: string) => invoke<Hit[]>("search", { query }),
   allNotes: () => invoke<{ path: string; body: string; mtime: number }[]>("all_notes"),
   allLinks: () => invoke<{ src: string; dst: string }[]>("all_links"),

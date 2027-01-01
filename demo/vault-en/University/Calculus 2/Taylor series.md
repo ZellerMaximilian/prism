@@ -28,11 +28,15 @@ plt.ylim(-2, 2); plt.legend(loc="upper right"); plt.show()
 
 ## Remainder
 
-- By Lagrange there is a $\xi$ between $a$ and $x$ with
+> [!theorem] Lagrange remainder
+> If $f$ is $n+1$ times differentiable, there is a $\xi$ between $a$ and $x$ with $f(x) = T_n f(x; a) + R_n(x)$ and
 
 $$
 R_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}\,(x-a)^{n+1}
 $$
+
+> [!tip] For the exam
+> Bound $|f^{(n+1)}|$ on the whole interval first, then plug in $x$.
 
 ## Flashcards
 

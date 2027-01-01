@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   CalendarDays,
+  CalendarRange,
+  Star,
   ChevronRight,
   FilePlus2,
   FileText,
@@ -26,6 +28,7 @@ import { useTagCounts } from "../views/TagView";
 import { DragItem, startDrag, useDrag, useDropTarget } from "../lib/pointerDrag";
 import { chooseIpadFolder, toggleIpad } from "../lib/ipad";
 import { deletePath, moveFile } from "../lib/fileActions";
+import { useFavorites } from "../lib/favorites";
 import { useVaultData } from "../lib/vaultData";
 import { isoDate } from "../lib/noteEdit";
 import { usePrefs } from "../lib/prefs";
@@ -52,15 +55,14 @@ export async function newNote(dir = "") {
   return path;
 }
 
-export async function openDaily() {
+export async function openDaily(d = new Date()) {
   const s = useStore.getState();
-  const d = new Date();
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const path = `Daily/${iso}.md`;
   if (!s.files.some((f) => f.path === path)) {
     const title = d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const { dailyTemplate } = await import("../lib/templates");
-    await api.createNote("Daily", iso, await dailyTemplate(title));
+    await api.createNote("Daily", iso, await dailyTemplate(title, d));
     await s.refreshTree();
   }
   s.openFile(path);
@@ -94,6 +96,7 @@ export function Sidebar() {
   const [expanded, setExpanded] = useState(loadExpanded);
   const [menu, setMenu] = useState<{ x: number; y: number; entry: Entry | null } | null>(null);
   const icons = useVaultData((s) => s.icons);
+  const favorites = useFavorites((s) => s.paths);
   const [picker, setPicker] = useState<{ x: number; y: number; path: string } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const over = useDrag((s) => (s.item?.kind === "path" ? s.over : null));
@@ -182,7 +185,8 @@ export function Sidebar() {
       items.push({ separator: true });
       if (entry.kind === "dir") items.push({ label: tx("Als Fach öffnen"), action: () => useStore.getState().openFile(`prism:fach/${entry.path}`) });
       else items.push({ label: tx("Daneben öffnen"), action: () => useStore.getState().openFile(entry.path, { pane: "other" }) });
-      items.push({ label: tx("Umbenennen"), action: () => setRenaming(entry.path) });
+      if (entry.kind !== "dir") items.push({ label: favorites.includes(entry.path) ? tx("Aus Favoriten entfernen") : tx("Zu Favoriten"), action: () => void useFavorites.getState().toggle(entry.path) });
+      items.push({ label: tx("Umbenennen"), action: () => (expand(dir), setRenaming(entry.path)) });
       if (entry.kind === "note")
         items.push(
           { label: icons[entry.path] ? tx("Icon ändern") : tx("Icon hinzufügen"), action: () => setPicker({ x: menu?.x ?? 100, y: menu?.y ?? 100, path: entry.path }) },
@@ -278,6 +282,7 @@ export function Sidebar() {
         </button>
         <SideNav />
       </div>
+      <FavoriteList onMenu={(x, y, entry) => setMenu({ x, y, entry })} />
       <div className="flex items-center justify-between px-3 pb-1 pt-2">
         <span className="section-label">{tx("Dateien")}</span>
         <div className="flex gap-0.5">
@@ -332,6 +337,7 @@ export const NAV = [
   { path: "prism:fach", label: tx("Fächer"), Icon: LibraryBig },
   { path: "prism:lernen", label: tx("Lernen"), Icon: GraduationCap },
   { path: "prism:aufgaben", label: tx("Aufgaben"), Icon: CheckSquare },
+  { path: "prism:kalender", label: tx("Kalender"), Icon: CalendarRange },
   { path: "prism:training", label: "Training", Icon: Dumbbell },
   { path: "prism:graph", label: "Graph", Icon: Network },
 ];
@@ -356,9 +362,38 @@ function SideNav() {
   return <>{NAV.filter(({ path }) => !hidden.includes(path)).map(({ path, Icon, label }) => item(path, Icon, label, badges[path]))}</>;
 }
 
+function FavoriteList({ onMenu }: { onMenu(x: number, y: number, entry: Entry): void }) {
+  const paths = useFavorites((s) => s.paths);
+  const files = useStore((s) => s.files);
+  const icons = useVaultData((s) => s.icons);
+  const current = useStore((s) => activeTab(s)?.path);
+  const list = paths.flatMap((p) => files.find((f) => f.path === p) ?? []);
+  if (!list.length) return null;
+  return (
+    <div className="px-1.5 pb-1 pt-1">
+      <div className="section-label px-1.5 pb-1">{tx("Favoriten")}</div>
+      {list.map((f) => (
+        <div
+          key={f.path}
+          className={`tree-row ${current === f.path ? "active" : ""}`}
+          style={{ paddingLeft: 8 }}
+          onClick={(e) => useStore.getState().openFile(f.path, e.metaKey ? { pane: "other" } : {})}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onMenu(e.clientX, e.clientY, f);
+          }}
+        >
+          {icons[f.path] ? <span className="row-emoji">{icons[f.path]}</span> : <Star size={14} className="shrink-0 text-[var(--fg-muted)]" />}
+          <span className="truncate">{f.name.replace(/\.md$/, "")}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function TagList() {
   const tags = useTagCounts();
-  const [open, setOpen] = useState(() => localStorage.getItem("prism.tagsOpen") !== "0");
+  const [open, setOpen] = useState(() => localStorage.getItem("prism.tagsOpen") === "1");
   if (!tags.length) return null;
   return (
     <div className="px-2 pb-1">
@@ -369,7 +404,7 @@ function TagList() {
           setOpen(!open);
         }}
       >
-        <ChevronRight size={12} className={`chev ${open ? "open" : ""}`} /> Tags
+        <ChevronRight size={12} className={`chev ${open ? "open" : ""}`} /> Tags <span className="font-normal">{tags.length}</span>
       </button>
       {open && (
         <div className="tag-cloud">

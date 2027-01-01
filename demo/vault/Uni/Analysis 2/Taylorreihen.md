@@ -28,11 +28,15 @@ plt.ylim(-2, 2); plt.legend(loc="upper right"); plt.show()
 
 ## Restglied
 
-- Für ein $\xi$ zwischen $a$ und $x$ gilt nach Lagrange:
+> [!satz] Restglied nach Lagrange
+> Ist $f$ $(n+1)$-mal differenzierbar, gibt es ein $\xi$ zwischen $a$ und $x$ mit $f(x) = T_n f(x; a) + R_n(x)$ und
 
 $$
 R_n(x) = \frac{f^{(n+1)}(\xi)}{(n+1)!}\,(x-a)^{n+1}
 $$
+
+> [!tipp] Für die Klausur
+> Erst $|f^{(n+1)}|$ auf dem ganzen Intervall abschätzen, dann $x$ einsetzen.
 
 ## Karteikarten
 

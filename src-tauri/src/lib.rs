@@ -10,6 +10,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
 
 mod backup;
 mod ipad;
@@ -521,6 +522,29 @@ fn import_files(state: State<AppState>, sources: Vec<String>, dir: String) -> R<
     })
 }
 
+/// The path comes from the dialog and never from the page, so the page cannot write or read just anywhere.
+/// Dialogs block, hence not on the main thread.
+#[tauri::command(async)]
+fn export_text(app: tauri::AppHandle, name: String, content: String) -> R<bool> {
+    let Some(path) = app.dialog().file().set_file_name(name).blocking_save_file() else { return Ok(false) };
+    fs::write(path.into_path().map_err(err)?, content).map_err(err)?;
+    Ok(true)
+}
+
+#[derive(Serialize)]
+struct TextFile {
+    name: String,
+    text: String,
+}
+
+#[tauri::command(async)]
+fn import_text(app: tauri::AppHandle) -> R<Option<TextFile>> {
+    let Some(path) = app.dialog().file().add_filter("Text", &["txt", "csv", "tsv"]).blocking_pick_file() else { return Ok(None) };
+    let path = path.into_path().map_err(err)?;
+    let text = String::from_utf8_lossy(&fs::read(&path).map_err(err)?).into_owned();
+    Ok(Some(TextFile { name: path.file_name().unwrap_or_default().to_string_lossy().into_owned(), text }))
+}
+
 /// Off the main thread and outside the vault lock: a cloud file may have to be downloaded first.
 #[tauri::command(async)]
 fn read_binary(state: State<AppState>, path: String) -> R<tauri::ipc::Response> {
@@ -979,6 +1003,8 @@ pub fn run() {
             import_files,
             read_binary,
             save_attachment,
+            export_text,
+            import_text,
             search,
             pdfs_to_index,
             index_pdf,
