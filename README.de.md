@@ -13,7 +13,7 @@
 **Notizen, PDFs, Karteikarten, ausführbarer Code, Aufgaben und Training in einer Mac-App.**<br>
 Alles, was du schreibst, ist eine normale `.md`-Datei in einem normalen Ordner.
 
-[Im Browser ausprobieren](#in-zwei-minuten-ausprobieren) · [Installieren](#installieren) · [Deine Daten](#deine-daten-gehören-dir) · [English](README.md)
+[**Im Browser ausprobieren**](https://zellermaximilian.github.io/prism/) · [Herunterladen](#installieren) · [Deine Daten](#deine-daten-gehören-dir) · [English](README.md)
 
 </div>
 
@@ -70,31 +70,30 @@ Kraft, Laufen, Schwimmen, Radfahren. Bestleistungen, Wochenvolumen, Tempo und Zi
 
 <img src="docs/bilder/de/app-graph.webp" alt="Der Graph aller Notizen, nach Ordnern gruppiert">
 
-## In zwei Minuten ausprobieren
+## Im Browser ausprobieren
 
-Die Demo läuft im Browser mit erfundenen Notizen. Du brauchst nur [Node](https://nodejs.org) ab Version 22.
+**[Demo öffnen](https://zellermaximilian.github.io/prism/)**. Sie läuft mit erfundenen Notizen, ohne Installation. Schreiben, Karten lernen und den Regler bewegen geht. Sie startet auf Englisch, Deutsch wählst du unter *Settings → Appearance*. Beim Neuladen ist alles wieder wie vorher. Neuen Python- und SQL-Code und das Speichern auf der Festplatte gibt es nur in der App.
+
+## Installieren
+
+**[Prism herunterladen](https://github.com/ZellerMaximilian/prism/releases/latest)**, ab macOS 13.3, für Apple- und Intel-Chips. `Prism.dmg` öffnen und Prism in *Programme* ziehen.
+
+Beim ersten Öffnen hält macOS die App auf, weil sie nicht von Apple geprüft ist. Geh zu *Systemeinstellungen → Datenschutz & Sicherheit* und klick unten auf *Dennoch öffnen*. Das ist nur einmal nötig.
+
+Optional: `python3` für Python-Blöcke. Für draw.io-Diagramme musst du Prism selbst bauen.
+
+### Selbst bauen
+
+Du brauchst [Node](https://nodejs.org) ab Version 22, [Rust](https://rustup.rs) und die Xcode Command Line Tools (`xcode-select --install`). Für Diagramme vorher [draw.io](https://www.drawio.com) installieren.
 
 ```bash
 git clone https://github.com/ZellerMaximilian/prism.git
 cd prism
 npm install
-npm run demo
-```
-
-Dann <http://localhost:1430> öffnen. Schreiben, Karten lernen und den Regler bewegen geht; die Sprache steht unter *Einstellungen → Darstellung*. Neuen Python- und SQL-Code und das Speichern auf der Festplatte gibt es nur in der App.
-
-## Installieren
-
-Eine fertige App zum Herunterladen gibt es noch nicht, das Bauen ist aber nur ein Befehl. Du brauchst macOS, Node, [Rust](https://rustup.rs) und die Xcode Command Line Tools (`xcode-select --install`).
-
-```bash
-npm install
 npm run tauri build -- --bundles app
 ```
 
-Die App liegt danach in `src-tauri/target/release/bundle/macos/Prism.app`.
-
-Optional: `python3` für Python-Blöcke und [draw.io](https://www.drawio.com) für Diagramme. draw.io muss vor `npm install` installiert sein, sonst danach `npm run assets` ausführen.
+Die App liegt danach in `src-tauri/target/release/bundle/macos/Prism.app`. `npm run demo` startet die Browser-Demo auf deinem Rechner.
 
 ## Deine Daten gehören dir
 

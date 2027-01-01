@@ -161,3 +161,10 @@ open --env PRISM_VAULT=/pfad/zum/TestVault src-tauri/target/debug/bundle/macos/P
 - **Im Finder umbenannt:** Links, Versionen und Markierungen ziehen nur beim Umbenennen in Prism mit. Frühere Versionen und Backups enthalten die alten Linknamen.
 - **Gleiche Dateinamen** in verschiedenen Ordnern teilen sich Backlinks.
 - **`prism.db` nicht in einen Cloud-Ordner legen:** SQLite mit WAL und Dateisync vertragen sich nicht.
+
+## Veröffentlichen
+
+- **Demo:** Jeder Push auf `main` baut `npm run demo:build` und stellt es auf <https://zellermaximilian.github.io/prism/> (`.github/workflows/demo.yml`). Einmal nötig: *Settings → Pages → Source: GitHub Actions*. Nicht vom eigenen Mac hochladen: dort liegt der draw.io-Code in `public/`, der nicht weitergegeben werden soll.
+- **Download:** `version` in `src-tauri/tauri.conf.json` (und `package.json`, `Cargo.toml`) erhöhen, committen, dann `git tag v0.2.0` und `git push origin v0.2.0`. `release.yml` baut für Apple- und Intel-Chips und legt einen Entwurf an. Öffentlich wird er erst, wenn du ihn auf GitHub veröffentlichst. Der Text kommt aus `.github/release-notes.md`.
+- **Signatur:** nur „ad hoc“ (`signingIdentity: "-"`), ohne Apple-Entwicklerkonto. Darum fragt macOS beim ersten Öffnen nach.
+- **Content Security Policy:** steht in `vite.config.ts` und kommt beim Bauen in die `index.html`, damit HTML aus Notizen oder Python keine Skripte starten kann. Lädt etwas nur in der gebauten App nicht, zuerst dort nachsehen.

@@ -2016,6 +2016,7 @@ body.dragging * {
   padding: 14px 16px;
 }
 .stat-v {
+  white-space: nowrap;
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -2371,13 +2372,20 @@ body.dragging * {
 }
 
 /* --- training --- */
+/* The list stands beside the chart and moves above it when there is little room. */
 .training {
-  display: grid;
-  grid-template-columns: minmax(220px, 300px) 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 24px;
-  align-items: start;
+  align-items: flex-start;
+}
+.training > .ex-chart {
+  flex: 999 1 400px;
+  min-width: 0;
 }
 .ex-list {
+  flex: 1 1 250px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2385,7 +2393,7 @@ body.dragging * {
 .ex-row {
   display: grid;
   width: 100%;
-  grid-template-columns: 1fr auto 60px;
+  grid-template-columns: minmax(0, 1fr) auto 60px;
   gap: 10px;
   align-items: center;
   padding: 7px 10px;
@@ -2591,6 +2599,10 @@ body.dragging * {
 }
 .stat-row {
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+/* six: two full rows instead of 5 + 1 */
+.stat-row:has(> :nth-child(6):last-child) {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 /* ---------- Notion-style blocks: indentation, guides, handle, toggles ---------- */
@@ -3216,6 +3228,14 @@ body.dragging * {
   position: relative;
   margin-top: 8px;
 }
+.chart-key {
+  float: right;
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg-muted);
+}
 .chart-dot {
   transition: r 0.12s;
 }
@@ -3691,6 +3711,11 @@ fieldset.cardio-unit {
 }
 .body-entry .btn {
   margin-left: auto;
+}
+
+.bars .bar-label.now {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 /* ---------- chips, search ---------- */

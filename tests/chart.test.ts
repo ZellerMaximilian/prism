@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, axis, CLOCK_STEPS, dateTicks, dayKey, daysBetween, perDay, streak } from "../src/lib/chart";
+import { addDays, axis, CLOCK_STEPS, dateTicks, dayKey, daysBetween, perDay, segments, streak } from "../src/lib/chart";
 
 test("Tage bleiben Tage, auch über Zeitumstellung und Jahreswechsel", () => {
   assert.equal(addDays("2026-03-28", 2), "2026-03-30");
@@ -46,4 +46,9 @@ test("Serie: der laufende Tag darf noch fehlen", () => {
   assert.equal(streak((i) => i > 0 && i < 4), 3);
   assert.equal(streak((i) => i < 4), 4);
   assert.equal(streak((i) => i === 2), 0);
+});
+
+test("Lange Pausen trennen die Linie", () => {
+  const p = ["2026-05-01", "2026-05-03", "2026-05-20"].map((date) => ({ date }));
+  assert.deepEqual(segments(p, 7).map((s) => s.length), [2, 1]);
 });

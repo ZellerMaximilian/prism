@@ -7,11 +7,10 @@ import { tx } from "../lib/i18n";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
-export const DOC_OPTS = {
-  cMapUrl: "/pdfjs/cmaps/",
-  cMapPacked: true,
-  standardFontDataUrl: "/pdfjs/standard_fonts/",
-  wasmUrl: "/pdfjs/wasm/",
+export const docOpts = () => {
+  // Complete address: the PDF.js worker would resolve a relative one from its own folder.
+  const dir = new URL(`${import.meta.env.BASE_URL}pdfjs/`, document.baseURI).href;
+  return { cMapUrl: `${dir}cmaps/`, cMapPacked: true, standardFontDataUrl: `${dir}standard_fonts/`, wasmUrl: `${dir}wasm/` };
 };
 
 /** Small cache of loaded PDFs for previews (the viewer loads its own copy). */
@@ -21,7 +20,7 @@ export function loadPdf(path: string): Promise<PDFDocumentProxy> {
   if (!entry) {
     let task: ReturnType<typeof pdfjs.getDocument> | null = null;
     const doc = api.readBinary(path).then((data) => {
-      task = pdfjs.getDocument({ data, ...DOC_OPTS });
+      task = pdfjs.getDocument({ data, ...docOpts() });
       return task.promise;
     });
     doc.catch(() => cache.delete(path));
@@ -57,7 +56,7 @@ export async function indexPendingPdfs() {
       const todo = await api.pdfsToIndex();
       for (const path of todo) {
         try {
-          const task = pdfjs.getDocument({ data: await api.readBinary(path), ...DOC_OPTS });
+          const task = pdfjs.getDocument({ data: await api.readBinary(path), ...docOpts() });
           const doc = await task.promise;
           const pages: string[] = [];
           for (let i = 1; i <= doc.numPages; i++) {

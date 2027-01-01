@@ -336,7 +336,8 @@ function Forecast({ states }: { states: SrsState[] }) {
     const n = due.get(day) ?? 0;
     const at = new Date(day + "T12:00:00");
     return {
-      label: i ? at.toLocaleDateString(LOCALE, { weekday: "short" }).slice(0, 2) : tx("heute"),
+      label: at.toLocaleDateString(LOCALE, { weekday: "short" }).slice(0, 2),
+      now: !i,
       v: n,
       text: String(n),
       title: `${at.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })}: ${count(n, "Karte", "Karten")}${!i && late ? tx`, davon ${late} von früher` : ""}`,

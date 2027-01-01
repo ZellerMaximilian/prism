@@ -1,6 +1,7 @@
 import { isTemplate } from "../lib/vaultData";
 import { col, isoIn, noteTables, num } from "./tables";
 import { baseName } from "../lib/api";
+import { addDays } from "../lib/chart";
 
 /** Body weight and sleep: a table with "Datum", or "Gewicht: 72,5" and "Schlaf: 7:30" in a daily note. */
 export interface BodyPoint {
@@ -47,9 +48,20 @@ export function parseBody(notes: { path: string; body: string; mtime: number }[]
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+const valuesUntil = (points: BodyPoint[], pick: (p: BodyPoint) => number | null, date: string, days: number) => {
+  const from = addDays(date, 1 - days);
+  return points.filter((p) => p.date >= from && p.date <= date).map(pick).filter((v): v is number => v !== null);
+};
+const mean = (vs: number[]) => vs.reduce((a, b) => a + b, 0) / vs.length;
+
 /** Mean of the values in the `days` up to and including `date`. */
 export function meanUntil(points: BodyPoint[], pick: (p: BodyPoint) => number | null, date: string, days: number): number | null {
-  const from = new Date(new Date(date + "T12:00:00").getTime() - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-  const vs = points.filter((p) => p.date >= from && p.date <= date).map(pick).filter((v): v is number => v !== null);
-  return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+  const vs = valuesUntil(points, pick, date, days);
+  return vs.length ? mean(vs) : null;
+}
+
+/** 7-day mean for the chart. Fewer than 3 values in a week are single values, not a trend. */
+export function weekTrend(points: BodyPoint[], pick: (p: BodyPoint) => number | null, date: string): number | null {
+  const vs = valuesUntil(points, pick, date, 7);
+  return vs.length >= 3 ? mean(vs) : null;
 }

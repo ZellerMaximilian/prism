@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { addDays, axis, dateTicks, daysBetween, perDay } from "../lib/chart";
+import { addDays, axis, dateTicks, daysBetween, perDay, segments } from "../lib/chart";
 import { LOCALE, tx } from "../lib/i18n";
 
-const shortDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(LOCALE, { day: "numeric", month: "short" });
+const shortDate = (iso: string, long = false) =>
+  new Date(iso + "T12:00:00").toLocaleDateString(LOCALE, long ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" });
 
 // ---------------------------------------------------------------- bars
 
@@ -14,6 +15,8 @@ export interface Bar {
   title: string;
   /** still running, e.g. the current week */
   open?: boolean;
+  /** today: the label stands out */
+  now?: boolean;
 }
 
 /** Heights are proportional to the values, 0 is no bar. */
@@ -27,7 +30,7 @@ export function Bars({ bars }: { bars: Bar[] }) {
             <span>{b.v > 0 && b.text}</span>
             <i className={b.open ? "open" : ""} style={{ height: max ? `${(b.v / max) * 100}%` : 0 }} />
           </div>
-          <span className="bar-label">{b.label}</span>
+          <span className={`bar-label ${b.now ? "now" : ""}`}>{b.label}</span>
         </div>
       ))}
     </div>
@@ -82,7 +85,7 @@ export function Spark({ points }: { points: number[] }) {
 }
 
 const H = 230;
-const PAD = { l: 58, r: 16, t: 14, b: 26 };
+const PAD = { r: 16, t: 14, b: 26 };
 
 /** Values over time, one per day. */
 export function LineChart<T extends { date: string; v: number }>({
@@ -93,7 +96,9 @@ export function LineChart<T extends { date: string; v: number }>({
   zero = false,
   steps,
   lowIsGood = false,
-  trend,
+  trend = [],
+  from,
+  to,
   onClick,
   label,
 }: {
@@ -109,8 +114,11 @@ export function LineChart<T extends { date: string; v: number }>({
   steps?: number[];
   /** small values on top, e.g. pace */
   lowIsGood?: boolean;
-  /** smoothed value for a day, drawn over the single ones */
-  trend?(date: string): number | null;
+  /** smoothed values: they become the line, the single values stay as dots */
+  trend?: { date: string; v: number }[];
+  /** first and last day of the axis; otherwise those of the values */
+  from?: string;
+  to?: string;
   onClick(p: T): void;
   label(p: T): string;
 }) {
@@ -127,19 +135,20 @@ export function LineChart<T extends { date: string; v: number }>({
 
   const points = perDay(all, daily);
   if (!points.length) return <p className="text-sm text-[var(--fg-muted)]">{tx("Keine Werte.")}</p>;
-  const smooth = trend ? points.flatMap((p) => (trend(p.date) === null ? [] : [{ date: p.date, v: trend(p.date)! }])) : [];
-  const ticks = axis([...points, ...smooth].map((p) => p.v), { zero, steps });
+  const ticks = axis([...points, ...trend].map((p) => p.v), { zero, steps });
   const [min, max] = [ticks[0], ticks[ticks.length - 1]];
-  const first = points[0].date;
-  const last = points[points.length - 1].date;
+  // Wide enough for the labels; the minimum keeps charts below each other aligned.
+  const left = Math.max(46, Math.max(...ticks.map((t) => tick(t).length)) * 6.5 + 12);
+  const first = from ?? points[0].date;
+  const last = to ?? points[points.length - 1].date;
   const span = daysBetween(first, last);
-  const x = (d: string) => PAD.l + (span ? daysBetween(first, d) / span : 0.5) * (W - PAD.l - PAD.r);
+  const x = (d: string) => left + (span ? daysBetween(first, d) / span : 0.5) * (W - left - PAD.r);
   const y = (v: number) => {
     const part = (v - min) / (max - min);
     return PAD.t + (lowIsGood ? part : 1 - part) * (H - PAD.t - PAD.b);
   };
   const line = (ps: { date: string; v: number }[]) => ps.map((p) => `${x(p.date)},${y(p.v)}`).join(" ");
-  const days = dateTicks(first, last, Math.max(2, Math.floor((W - PAD.l) / 130)));
+  const days = dateTicks(first, last, Math.max(2, Math.floor((W - left) / 130)));
   const dot = points.length > W / 14 ? 2 : 3.5;
   const h = hover === null ? null : points[hover];
   return (
@@ -147,20 +156,21 @@ export function LineChart<T extends { date: string; v: number }>({
       <svg width={W} height={H} onMouseLeave={() => setHover(null)}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="var(--border)" />
-            <text x={PAD.l - 8} y={y(t) + 4} textAnchor="end">
+            <line x1={left} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="var(--border)" />
+            <text x={left - 8} y={y(t) + 4} textAnchor="end">
               {tick(t)}
             </text>
           </g>
         ))}
         {days.map((d, i) => (
           <text key={d} x={x(d)} y={H - 6} textAnchor={days.length < 2 ? "middle" : i === 0 ? "start" : i === days.length - 1 ? "end" : "middle"}>
-            {shortDate(d)}
+            {shortDate(d, span > 300)}
           </text>
         ))}
-        {zero && points.length > 1 && <polygon points={`${x(first)},${y(0)} ${line(points)} ${x(last)},${y(0)}`} fill="var(--accent)" opacity="0.1" />}
-        <polyline points={line(points)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" opacity={smooth.length ? 0.3 : 1} />
-        {smooth.length > 1 && <polyline points={line(smooth)} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" />}
+        {zero && points.length > 1 && <polygon points={`${x(points[0].date)},${y(0)} ${line(points)} ${x(points[points.length - 1].date)},${y(0)}`} fill="var(--accent)" opacity="0.1" />}
+        {(trend.length ? segments(trend, 7) : [points]).map((ps) => (
+          <polyline key={ps[0].date} points={line(ps)} fill="none" stroke="var(--accent)" strokeWidth={trend.length ? 2.5 : 2} strokeLinejoin="round" strokeLinecap="round" />
+        ))}
         {points.map((p, i) => (
           <circle
             key={p.date}
@@ -169,7 +179,8 @@ export function LineChart<T extends { date: string; v: number }>({
             r={hover === i ? dot + 2 : dot}
             fill="var(--bg)"
             stroke="var(--accent)"
-            strokeWidth="2"
+            strokeWidth={trend.length ? 1.5 : 2}
+            opacity={trend.length && hover !== i ? 0.45 : 1}
             className="cursor-pointer chart-dot"
             onMouseEnter={() => setHover(i)}
             onClick={() => onClick(p)}

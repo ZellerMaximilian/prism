@@ -744,6 +744,8 @@ export const EN: Record<string, string> = {
   "Trag oben Gewicht oder Schlaf ein. In einer Tagesnotiz zählen auch die Zeilen": "Enter weight or sleep above. In a daily note, these lines count too:",
   "Gewicht: 72,5": "Weight: 72.5",
   "Schlaf: 7:30": "Sleep: 7:30",
+  "Gewicht am {0}": "Weight on {0}",
+  "Punkte: einzelne Werte · Linie: Ø 7 Tage": "Dots: single values · Line: 7-day average",
   "Gewicht, Ø 7 Tage": "Weight, 7-day avg.",
   "Veränderung in 30 Tagen": "Change in 30 days",
   "Vorher {0}": "Before: {0}",

@@ -53,6 +53,13 @@ export function dateTicks(first: string, last: string, n: number): string[] {
   return count < 2 ? [first] : Array.from({ length: count }, (_, i) => addDays(first, Math.round((span * i) / (count - 1))));
 }
 
+/** Split where more than `days` lie between two values, so no line crosses a break. */
+export function segments<T extends { date: string }>(points: T[], days: number): T[][] {
+  const out: T[][] = [];
+  points.forEach((p, i) => (i && daysBetween(points[i - 1].date, p.date) <= days ? out[out.length - 1].push(p) : out.push([p])));
+  return out;
+}
+
 /** Units in a row up to now; the current one may still be empty. */
 export function streak(has: (stepsBack: number) => boolean, max = 1000): number {
   let n = has(0) ? 1 : 0;

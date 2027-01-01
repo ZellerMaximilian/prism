@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
-import { DOC_OPTS, dropPdf, indexPendingPdfs } from "./pdfCache";
+import { docOpts, dropPdf, indexPendingPdfs } from "./pdfCache";
 import { setPage, toggleLecture, useLecture } from "../lib/lecture";
 import { toggleIpad } from "../lib/ipad";
 import { loadPos, savePos } from "./position";
@@ -117,7 +117,7 @@ export function PdfView({ path, pane }: { path: string; pane: number }) {
       const stamp = await stampOf();
       const data = await api.readBinary(path);
       if (cancelled) return;
-      const task = (pending = pdfjs.getDocument({ data, ...DOC_OPTS }));
+      const task = (pending = pdfjs.getDocument({ data, ...docOpts() }));
       try {
         const loaded = await task.promise;
         const list: PageSize[] = [];

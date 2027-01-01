@@ -3,6 +3,7 @@
  * Stands in for the Rust side (src-tauri), keeps everything in memory and forgets it on reload.
  * Python, SQL and handwriting recognition only show saved results here. In English the notes come from vault-en.
  */
+import "./language";
 import { clearMocks, mockConvertFileSrc, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Annotation, Entry } from "../src/lib/api";
 import { addDays, dayKey, daysBetween } from "../src/lib/chart";

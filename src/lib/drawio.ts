@@ -56,7 +56,7 @@ function start(): Promise<Window> {
       resolve(f.contentWindow!);
     };
     window.addEventListener("message", onReady);
-    f.src = "/drawio/render.html";
+    f.src = `${import.meta.env.BASE_URL}drawio/render.html`;
     document.body.appendChild(f);
   });
   return ready;
